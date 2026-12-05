@@ -30,8 +30,7 @@
 
       <nav class="main-nav" aria-label="Main navigation">
         <a class="nav-link" href="#components">Components</a>
-        <a class="nav-link" href="#accessories" data-category-link="accessories">Accessories</a>
-        <a class="nav-link" href="#gaming">Gaming</a>
+        <a class="nav-link" href="#gear" data-category-link="gear">Gear</a>
         <a class="nav-link" href="#new-arrivals">New Arrivals</a>
       </nav>
 
@@ -75,8 +74,7 @@
     <div class="mobile-nav-container" id="mobile-nav" hidden>
       <nav class="mobile-nav" aria-label="Mobile navigation">
         <a href="#components">Components</a>
-        <a href="#accessories" data-category-link="accessories">Accessories</a>
-        <a href="#gaming">Gaming</a>
+        <a href="#gear" data-category-link="gear">Gear</a>
         <a href="#new-arrivals">New Arrivals</a>
       </nav>
     </div>
@@ -91,7 +89,7 @@
           <p class="hero-description">Explore the Richi catalog for components and gear to make your setup your own.</p>
           <div class="hero-buttons">
             <a class="btn btn-primary" href="#components">Explore components <span aria-hidden="true">→</span></a>
-            <a class="btn btn-secondary" href="#accessories" data-category-link="accessories">Browse accessories</a>
+            <a class="btn btn-secondary" href="#gear" data-category-link="gear">Browse gear</a>
           </div>
           <p class="hero-note">Catalog information is being verified. Check back for product details.</p>
         </div>
@@ -138,20 +136,37 @@
           <button class="filter-btn" type="button" data-category="motherboards" aria-pressed="false">Motherboards</button>
           <button class="filter-btn" type="button" data-category="memory" aria-pressed="false">Memory</button>
           <button class="filter-btn" type="button" data-category="storage" aria-pressed="false">Storage</button>
-          <button class="filter-btn" type="button" data-category="accessories" aria-pressed="false">Accessories</button>
+          <button class="filter-btn" type="button" data-category="gear" aria-pressed="false">Gear</button>
         </div>
 
         <p class="results-status" id="results-status" role="status" aria-live="polite"></p>
         <div class="products-grid" id="products-grid" aria-label="Catalog items">
-          <article class="product-card"><div class="product-art art-processor"><span aria-hidden="true">CPU</span></div><div class="product-info"><span class="product-category">Processors</span><h3>Processor details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card"><div class="product-art art-graphics"><span aria-hidden="true">GPU</span></div><div class="product-info"><span class="product-category">Graphics cards</span><h3>Graphics card details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card"><div class="product-art art-board"><span aria-hidden="true">PCB</span></div><div class="product-info"><span class="product-category">Motherboards</span><h3>Motherboard details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card"><div class="product-art art-memory"><span aria-hidden="true">RAM</span></div><div class="product-info"><span class="product-category">Memory</span><h3>Memory details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card"><div class="product-art art-storage"><span aria-hidden="true">SSD</span></div><div class="product-info"><span class="product-category">Storage</span><h3>Storage details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card" id="accessories"><div class="product-art art-accessories"><span aria-hidden="true">GEAR</span></div><div class="product-info"><span class="product-category">Accessories</span><h3>Accessory details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card" id="gaming"><div class="product-art art-gaming"><span aria-hidden="true">PLAY</span></div><div class="product-info"><span class="product-category">Gaming accessories</span><h3>Gaming gear details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
-          <article class="product-card" id="new-arrivals"><div class="product-art art-build"><span aria-hidden="true">BUILD</span></div><div class="product-info"><span class="product-category">PC components</span><h3>New arrivals coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" data-portal-category="processors"><div class="product-art art-processor" role="button" tabindex="0" aria-label="Enter Processors dimension"><div class="art-visual-slot" data-visual="processors"></div><span class="art-badge" aria-hidden="true">CPU</span></div><div class="product-info"><span class="product-category">Processors</span><h3>Processor details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" data-portal-category="graphics-cards"><div class="product-art art-graphics" role="button" tabindex="0" aria-label="Enter Graphics cards dimension"><div class="art-visual-slot" data-visual="graphics-cards"></div><span class="art-badge" aria-hidden="true">GPU</span></div><div class="product-info"><span class="product-category">Graphics cards</span><h3>Graphics card details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" data-portal-category="motherboards"><div class="product-art art-board" role="button" tabindex="0" aria-label="Enter Motherboards dimension"><div class="art-visual-slot" data-visual="motherboards"></div><span class="art-badge" aria-hidden="true">PCB</span></div><div class="product-info"><span class="product-category">Motherboards</span><h3>Motherboard details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" data-portal-category="memory"><div class="product-art art-memory" role="button" tabindex="0" aria-label="Enter Memory dimension"><div class="art-visual-slot" data-visual="memory"></div><span class="art-badge" aria-hidden="true">RAM</span></div><div class="product-info"><span class="product-category">Memory</span><h3>Memory details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" data-portal-category="storage"><div class="product-art art-storage" role="button" tabindex="0" aria-label="Enter Storage dimension"><div class="art-visual-slot" data-visual="storage"></div><span class="art-badge" aria-hidden="true">SSD</span></div><div class="product-info"><span class="product-category">Storage</span><h3>Storage details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" id="gear" data-portal-category="gear"><div class="product-art art-accessories" role="button" tabindex="0" aria-label="Enter Gear dimension"><div class="art-visual-slot" data-visual="gear"></div><span class="art-badge" aria-hidden="true">GEAR</span></div><div class="product-info"><span class="product-category">Gear</span><h3>Gear details coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
+          <article class="product-card" id="new-arrivals"><div class="product-art art-build"><div class="art-visual-slot" data-visual="build"></div><span class="art-badge" aria-hidden="true">BUILD</span></div><div class="product-info"><span class="product-category">PC components</span><h3>New arrivals coming soon</h3><p class="product-detail">Verified product information is not available yet.</p><div class="product-actions"><span class="price-pending">Details coming soon</span><button class="btn-card" type="button" disabled>Add to cart</button><button class="quick-view-btn" type="button">Quick view</button></div></div></article>
         </div>
+
+        <section class="dimension-realm" id="dimension-realm" aria-labelledby="dimension-title" hidden>
+          <div class="dimension-backdrop-field" id="dimension-backdrop-field" aria-hidden="true"></div>
+          <div class="dimension-grid-floor" aria-hidden="true"></div>
+          <div class="dimension-header">
+            <div class="dimension-heading-group">
+              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Component Dimension</p>
+              <h3 id="dimension-title">Processors Dimension</h3>
+              <p class="dimension-subtitle" id="dimension-subtitle">Step inside a realm filled with hardware visuals from this section.</p>
+            </div>
+            <div class="dimension-controls">
+              <button class="btn btn-secondary dimension-btn" id="dimension-replay" type="button">Replay portal warp</button>
+              <button class="btn btn-primary dimension-btn" id="dimension-exit" type="button">All categories</button>
+            </div>
+          </div>
+          <div class="dimension-gallery" id="dimension-gallery" aria-label="Components inside this dimension"></div>
+        </section>
+
         <p class="no-results" id="no-results" hidden>No catalog items match your search. Try another term or category.</p>
       </div>
     </section>
@@ -201,7 +216,7 @@
         <a class="logo" href="#home" aria-label="Richi home"><span class="logo-mark" aria-hidden="true">R</span><span class="logo-text">RICHI<span class="logo-period">.</span></span></a>
         <p>PC components and accessories. Store information is being updated.</p>
       </div>
-      <div class="footer-column"><h2>Explore</h2><a href="#components">Components</a><a href="#accessories" data-category-link="accessories">Accessories</a><a href="#gaming">Gaming</a><a href="#new-arrivals">New arrivals</a></div>
+      <div class="footer-column"><h2>Explore</h2><a href="#components">Components</a><a href="#gear" data-category-link="gear">Gear</a><a href="#new-arrivals">New arrivals</a></div>
       <div class="footer-column"><h2>Customer care</h2><a href="#delivery-info">Delivery details</a><a href="#returns-info">Returns policy</a><a href="#support-info">Technical support</a><span id="delivery-info">Details coming soon</span></div>
       <div class="footer-column"><h2>Store information</h2><span id="returns-info">Returns: Details coming soon</span><span id="support-info">Support: Details coming soon</span><span>Payment methods: Details coming soon</span></div>
     </div>
@@ -226,5 +241,19 @@
     <div class="cart-total" id="cart-total" hidden><span>Subtotal</span><strong id="cart-subtotal"></strong></div>
     <p class="cart-note">Checkout is not available yet.</p>
   </aside>
+
+  <div class="dimension-portal-overlay" id="dimension-portal" aria-hidden="true" hidden>
+    <div class="portal-tunnel-flash" aria-hidden="true"></div>
+    <div class="portal-warp-streaks" aria-hidden="true"></div>
+    <div class="portal-vortex" aria-hidden="true">
+      <div class="portal-aura"></div>
+      <div class="portal-ring portal-ring-outer"></div>
+      <div class="portal-ring portal-ring-mid"></div>
+      <div class="portal-ring portal-ring-inner"></div>
+      <div class="portal-event-horizon"></div>
+    </div>
+    <div class="portal-suction-stage" id="portal-suction-stage" aria-hidden="true"></div>
+    <p class="portal-status-text" id="portal-status-text">Opening component dimension...</p>
+  </div>
 </body>
 </html>

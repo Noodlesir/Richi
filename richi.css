@@ -755,70 +755,120 @@ svg {
 .product-art {
   position: relative;
   display: grid;
-  min-height: 172px;
+  min-height: 186px;
   overflow: hidden;
   place-items: center;
+  padding: 16px;
   background:
-    radial-gradient(circle at 50% 50%, rgba(64, 164, 200, 0.2), transparent 43%),
-    linear-gradient(140deg, #152840, #101a2a);
+    radial-gradient(circle at 50% 50%, rgba(64, 164, 200, 0.22), transparent 52%),
+    linear-gradient(140deg, #152840, #0d1726);
+  transition: background 220ms ease, transform 220ms ease;
+}
+
+.product-card[data-portal-category] .product-art {
+  cursor: pointer;
+}
+
+.product-card[data-portal-category] .product-art:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
 }
 
 body.light .product-art {
   background:
-    radial-gradient(circle at 50% 50%, rgba(33, 161, 168, 0.18), transparent 44%),
+    radial-gradient(circle at 50% 50%, rgba(33, 161, 168, 0.18), transparent 52%),
     linear-gradient(140deg, #e1edf4, #eff4f9);
 }
 
 .product-art::before,
 .product-art::after {
   position: absolute;
-  width: 110px;
-  height: 110px;
-  border: 1px solid rgba(105, 212, 219, 0.27);
-  border-radius: 26px;
+  width: 122px;
+  height: 122px;
+  border: 1px solid rgba(105, 212, 219, 0.24);
+  border-radius: 50%;
   content: "";
   transform: rotate(35deg);
+  transition: transform 360ms ease, border-color 260ms ease, box-shadow 260ms ease;
+  pointer-events: none;
 }
 
 .product-art::after {
-  width: 76px;
-  height: 76px;
-  border-color: rgba(105, 156, 255, 0.36);
+  width: 86px;
+  height: 86px;
+  border-color: rgba(105, 156, 255, 0.34);
+  border-style: dashed;
   transform: rotate(58deg);
 }
 
-.product-art span {
+.product-card[data-portal-category]:hover .product-art::before {
+  transform: rotate(125deg) scale(1.12);
+  border-color: rgba(56, 217, 208, 0.65);
+  box-shadow: 0 0 28px rgba(56, 217, 208, 0.24);
+}
+
+.product-card[data-portal-category]:hover .product-art::after {
+  transform: rotate(-45deg) scale(0.92);
+  border-color: rgba(106, 156, 255, 0.72);
+}
+
+.art-visual-slot {
   position: relative;
   z-index: 1;
   display: grid;
-  min-width: 70px;
-  min-height: 54px;
+  width: 100%;
+  max-width: 150px;
+  height: 118px;
   place-items: center;
-  padding: 8px;
-  border: 1px solid rgba(111, 215, 222, 0.54);
-  border-radius: 12px;
-  background: rgba(11, 24, 39, 0.82);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+}
+
+.art-visual-slot svg {
+  width: 100%;
+  height: 100%;
+  fill: initial;
+  stroke: initial;
+  stroke-width: initial;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.42));
+}
+
+.product-card[data-portal-category]:hover .art-visual-slot {
+  transform: scale(1.09) translateY(-3px) rotate(-2deg);
+  filter: drop-shadow(0 0 14px rgba(56, 217, 208, 0.32));
+}
+
+.product-art .art-badge {
+  position: absolute;
+  z-index: 2;
+  top: 11px;
+  right: 11px;
+  display: inline-flex;
+  min-width: auto;
+  min-height: auto;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid rgba(111, 215, 222, 0.45);
+  border-radius: 999px;
+  background: rgba(11, 24, 39, 0.84);
   color: #9bf2ea;
-  font-size: 0.83rem;
+  font-size: 0.66rem;
   font-weight: 850;
   letter-spacing: 0.09em;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.26);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(4px);
 }
 
-.art-graphics span,
-.art-gaming span {
-  transform: rotate(-8deg);
+body.light .product-art .art-badge {
+  background: rgba(255, 255, 255, 0.88);
+  color: #087f82;
+  border-color: rgba(8, 127, 130, 0.36);
 }
 
-.art-board span,
-.art-build span {
-  border-radius: 50%;
-}
-
-.art-memory span,
-.art-storage span {
-  border-radius: 8px;
-  transform: skewY(-6deg);
+.product-card[data-portal-category] .product-art[data-portal-hint]::before,
+.product-card[data-portal-category] .product-art:hover .art-badge {
+  border-color: var(--accent);
 }
 
 .product-info {
@@ -910,6 +960,679 @@ body.light .product-art {
   border-radius: var(--radius);
   color: var(--muted);
   text-align: center;
+}
+
+/* =========================================================
+   DIMENSIONAL COMPONENT REALM (LANDING STAGE)
+   ========================================================= */
+
+.dimension-realm {
+  position: relative;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid color-mix(in srgb, var(--realm-accent, var(--accent)) 38%, var(--line));
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--realm-accent, var(--accent)) 18%, transparent), transparent 48%),
+    radial-gradient(ellipse at 86% 85%, color-mix(in srgb, var(--realm-secondary, var(--blue)) 20%, transparent), transparent 52%),
+    linear-gradient(155deg, #09111f 0%, #0d182b 52%, #070e1a 100%);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.45),
+    inset 0 0 60px color-mix(in srgb, var(--realm-accent, var(--accent)) 10%, transparent);
+  isolation: isolate;
+}
+
+.dimension-realm.is-arriving {
+  animation: dimensionArrive 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+body.light .dimension-realm {
+  background:
+    radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--realm-accent, var(--accent)) 14%, transparent), transparent 48%),
+    radial-gradient(ellipse at 86% 85%, color-mix(in srgb, var(--realm-secondary, var(--blue)) 14%, transparent), transparent 52%),
+    linear-gradient(155deg, #e7f2f8 0%, #f5f9fc 52%, #e4eef7 100%);
+  box-shadow:
+    0 24px 64px rgba(24, 52, 84, 0.14),
+    inset 0 0 42px color-mix(in srgb, var(--realm-accent, var(--accent)) 8%, transparent);
+}
+
+.dimension-realm[data-dimension="processors"] {
+  --realm-accent: #ff5b37;
+  --realm-secondary: #38d9d0;
+}
+
+.dimension-realm[data-dimension="graphics-cards"] {
+  --realm-accent: #38d9d0;
+  --realm-secondary: #8b6cff;
+}
+
+.dimension-realm[data-dimension="motherboards"] {
+  --realm-accent: #45d1b8;
+  --realm-secondary: #f5b942;
+}
+
+.dimension-realm[data-dimension="memory"] {
+  --realm-accent: #d85cff;
+  --realm-secondary: #38d9d0;
+}
+
+.dimension-realm[data-dimension="storage"] {
+  --realm-accent: #4fa8ff;
+  --realm-secondary: #38d9d0;
+}
+
+.dimension-realm[data-dimension="gear"] {
+  --realm-accent: #ff784f;
+  --realm-secondary: #6a9cff;
+}
+
+.dimension-backdrop-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 900px;
+}
+
+.realm-float-item {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: var(--size, 90px);
+  height: var(--size, 90px);
+  opacity: var(--alpha, 0.14);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  animation: realmFloat var(--dur, 14s) ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
+  filter: blur(var(--blur, 0.5px));
+}
+
+.realm-float-item svg {
+  width: 100%;
+  height: 100%;
+  fill: initial;
+  stroke: initial;
+  stroke-width: initial;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+}
+
+.dimension-grid-floor {
+  position: absolute;
+  right: -12%;
+  bottom: -42%;
+  left: -12%;
+  z-index: 0;
+  height: 280px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--realm-accent, var(--accent)) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--realm-secondary, var(--blue)) 22%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent 82%);
+  transform: perspective(540px) rotateX(64deg);
+  pointer-events: none;
+}
+
+.dimension-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 24px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--realm-accent, var(--accent)) 24%, var(--line));
+}
+
+.dimension-heading-group h3 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.2vw, 2.15rem);
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.dimension-subtitle {
+  max-width: 60ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.dimension-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dimension-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.dimension-gallery {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 18px;
+  perspective: 1100px;
+}
+
+.dimension-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--accent)) 28%, var(--line));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 260ms ease;
+  animation: dimensionCardPop 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--card-index, 0) * 65ms);
+}
+
+body.light .dimension-card {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 34px rgba(24, 52, 84, 0.1);
+}
+
+.dimension-card:hover {
+  transform: translateY(-7px) rotateX(4deg) rotateY(-3deg);
+  border-color: var(--card-accent, var(--accent));
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.34),
+    0 0 28px color-mix(in srgb, var(--card-accent, var(--accent)) 24%, transparent);
+}
+
+.dimension-card[data-brand="amd"] {
+  --card-accent: #ff5b37;
+}
+
+.dimension-card[data-brand="intel"] {
+  --card-accent: #3eb6ff;
+}
+
+.dimension-card-visual {
+  position: relative;
+  display: grid;
+  min-height: 188px;
+  place-items: center;
+  padding: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--card-accent, var(--accent)) 24%, transparent), transparent 62%),
+    linear-gradient(145deg, rgba(12, 22, 38, 0.92), rgba(7, 13, 24, 0.96));
+}
+
+body.light .dimension-card-visual {
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--card-accent, var(--accent)) 18%, transparent), transparent 62%),
+    linear-gradient(145deg, #e8f1f8, #f7fafd);
+}
+
+.dimension-card-visual::before {
+  position: absolute;
+  width: 146px;
+  height: 146px;
+  border: 1px dashed color-mix(in srgb, var(--card-accent, var(--accent)) 38%, transparent);
+  border-radius: 50%;
+  content: "";
+  animation: portalSpinCW 22s linear infinite;
+  pointer-events: none;
+}
+
+.dimension-card-visual svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 162px;
+  height: 132px;
+  fill: initial;
+  stroke: initial;
+  stroke-width: initial;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dimension-card:hover .dimension-card-visual svg {
+  transform: scale(1.1) translateZ(20px);
+}
+
+.dimension-brand-pill {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--accent)) 55%, transparent);
+  border-radius: 999px;
+  background: rgba(7, 14, 24, 0.82);
+  color: var(--card-accent, var(--accent));
+  font-size: 0.67rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body.light .dimension-brand-pill {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.dimension-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 16px 18px 18px;
+}
+
+.dimension-card-body h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 780;
+  line-height: 1.3;
+}
+
+.dimension-card-meta {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.dimension-inspect-btn {
+  margin-top: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--accent)) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-accent, var(--accent)) 12%, var(--surface-soft));
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.dimension-inspect-btn:hover {
+  border-color: var(--card-accent, var(--accent));
+  background: color-mix(in srgb, var(--card-accent, var(--accent)) 22%, var(--surface-soft));
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   CINEMATIC PORTAL / WORMHOLE OVERLAY
+   ========================================================= */
+
+.dimension-portal-overlay {
+  --portal-primary: #ff5b37;
+  --portal-secondary: #38d9d0;
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  perspective: 1100px;
+  background: radial-gradient(circle at 50% 50%, rgba(12, 24, 44, 0.88), rgba(2, 6, 14, 0.97) 68%);
+  backdrop-filter: blur(8px);
+}
+
+.dimension-portal-overlay[data-dimension="processors"] {
+  --portal-primary: #ff5b37;
+  --portal-secondary: #38d9d0;
+}
+
+.dimension-portal-overlay[data-dimension="graphics-cards"] {
+  --portal-primary: #38d9d0;
+  --portal-secondary: #9b6dff;
+}
+
+.dimension-portal-overlay[data-dimension="motherboards"] {
+  --portal-primary: #38d9d0;
+  --portal-secondary: #f5b942;
+}
+
+.dimension-portal-overlay[data-dimension="memory"] {
+  --portal-primary: #e056fd;
+  --portal-secondary: #38d9d0;
+}
+
+.dimension-portal-overlay[data-dimension="storage"] {
+  --portal-primary: #3898ff;
+  --portal-secondary: #38d9d0;
+}
+
+.dimension-portal-overlay[data-dimension="gear"] {
+  --portal-primary: #ff7a45;
+  --portal-secondary: #6a9cff;
+}
+
+.portal-warp-streaks {
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 6deg,
+    color-mix(in srgb, var(--portal-secondary) 28%, transparent) 6deg 7.5deg,
+    transparent 7.5deg 15deg,
+    color-mix(in srgb, var(--portal-primary) 24%, transparent) 15deg 16.5deg
+  );
+  mask-image: radial-gradient(circle, transparent 12%, black 34%, black 75%, transparent 96%);
+  opacity: 0;
+}
+
+.dimension-portal-overlay.is-active .portal-warp-streaks {
+  animation: warpStreaksRush 1.45s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.portal-vortex {
+  position: relative;
+  display: grid;
+  width: min(420px, 76vw);
+  aspect-ratio: 1;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+
+.dimension-portal-overlay.is-active .portal-vortex {
+  animation: portalVortexEnter 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.portal-aura {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 28%, color-mix(in srgb, var(--portal-primary) 42%, transparent) 46%, color-mix(in srgb, var(--portal-secondary) 28%, transparent) 62%, transparent 74%);
+  filter: blur(18px);
+  animation: portalPulse 1.1s ease-in-out infinite alternate;
+}
+
+.portal-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.portal-ring-outer {
+  inset: 0;
+  border: 3px dashed color-mix(in srgb, var(--portal-secondary) 85%, white);
+  box-shadow:
+    0 0 36px color-mix(in srgb, var(--portal-secondary) 55%, transparent),
+    inset 0 0 36px color-mix(in srgb, var(--portal-primary) 45%, transparent);
+  animation: portalSpinCW 1.4s linear infinite;
+}
+
+.portal-ring-mid {
+  inset: 14%;
+  border: 4px solid transparent;
+  border-top-color: var(--portal-primary);
+  border-right-color: var(--portal-secondary);
+  border-bottom-color: color-mix(in srgb, var(--portal-primary) 55%, transparent);
+  box-shadow: 0 0 42px color-mix(in srgb, var(--portal-primary) 65%, transparent);
+  animation: portalSpinCCW 0.95s linear infinite;
+}
+
+.portal-ring-inner {
+  inset: 28%;
+  background: conic-gradient(
+    from 0deg,
+    var(--portal-primary),
+    var(--portal-secondary),
+    #ffffff,
+    var(--portal-primary)
+  );
+  mask-image: radial-gradient(circle, transparent 58%, black 62%, black 74%, transparent 78%);
+  animation: portalSpinCW 0.65s linear infinite;
+}
+
+.portal-event-horizon {
+  position: relative;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #000000 0%, #030711 58%, color-mix(in srgb, var(--portal-secondary) 70%, transparent) 84%, transparent 100%);
+  box-shadow:
+    0 0 45px 12px color-mix(in srgb, var(--portal-primary) 50%, transparent),
+    inset 0 0 34px #000000;
+}
+
+.portal-suction-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.sucked-component {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: clamp(118px, 18vw, 178px);
+  will-change: transform, opacity, filter;
+  animation: suckIntoPortal var(--suck-dur, 1.15s) cubic-bezier(0.55, 0.04, 0.85, 0.35) var(--suck-delay, 0ms) both;
+}
+
+.sucked-component svg {
+  width: 100%;
+  height: auto;
+  fill: initial;
+  stroke: initial;
+  stroke-width: initial;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--item-glow, var(--portal-secondary)) 72%, transparent));
+}
+
+.sucked-label {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--item-glow, var(--portal-secondary)) 65%, white);
+  border-radius: 999px;
+  background: rgba(5, 11, 22, 0.86);
+  color: #f4f9ff;
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.portal-tunnel-flash {
+  position: absolute;
+  z-index: 4;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--portal-secondary) 38%, var(--portal-primary) 70%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dimension-portal-overlay.is-active .portal-tunnel-flash {
+  animation: tunnelFlash 1.45s ease-in forwards;
+}
+
+.portal-status-text {
+  position: absolute;
+  z-index: 5;
+  bottom: clamp(28px, 6vh, 60px);
+  margin: 0;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(6, 13, 24, 0.78);
+  color: #e8f5ff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.quick-view-visual {
+  display: grid;
+  place-items: center;
+  min-height: 168px;
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 217, 208, 0.16), transparent 65%), var(--surface-soft);
+}
+
+.quick-view-visual svg {
+  width: 100%;
+  max-width: 170px;
+  height: 132px;
+  fill: initial;
+  stroke: initial;
+  stroke-width: initial;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+}
+
+@keyframes portalSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes portalSpinCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes portalPulse {
+  from { transform: scale(0.95); opacity: 0.72; }
+  to { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes portalVortexEnter {
+  0% {
+    transform: scale(0.15) rotate(-65deg);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(1.05) rotate(12deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4.2) rotate(55deg);
+    opacity: 0.2;
+  }
+}
+
+@keyframes warpStreaksRush {
+  0% {
+    transform: scale(1.7) rotate(0deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    transform: scale(0.85) rotate(85deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.18) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+@keyframes suckIntoPortal {
+  0% {
+    transform: translate3d(var(--start-x, 0px), var(--start-y, 0px), 240px) scale(1.16) rotate(var(--start-rot, 0deg));
+    opacity: 0;
+    filter: blur(0px);
+  }
+  18% {
+    transform: translate3d(var(--start-x, 0px), var(--start-y, 0px), 200px) scale(1.08) rotate(var(--start-rot, 0deg));
+    opacity: 1;
+    filter: blur(0px);
+  }
+  55% {
+    transform: translate3d(calc(var(--start-x, 0px) * 0.45), calc(var(--start-y, 0px) * 0.45), 20px) scale(0.76) rotate(calc(var(--start-rot, 0deg) + 120deg));
+    opacity: 1;
+    filter: blur(0px);
+  }
+  84% {
+    transform: translate3d(calc(var(--start-x, 0px) * 0.1), calc(var(--start-y, 0px) * 0.1), -260px) scale(0.28) rotate(calc(var(--start-rot, 0deg) + 320deg));
+    opacity: 0.9;
+    filter: blur(2px);
+  }
+  100% {
+    transform: translate3d(0px, 0px, -720px) scale(0.02) rotate(calc(var(--start-rot, 0deg) + 520deg));
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes tunnelFlash {
+  0%, 72% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  88% {
+    transform: scale(18);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(26);
+    opacity: 0;
+  }
+}
+
+@keyframes dimensionArrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes dimensionCardPop {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes realmFloat {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) translateY(0px);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--rot, 0deg) + 14deg)) translateY(-22px);
+  }
 }
 
 .promo-section {
@@ -1634,12 +2357,12 @@ body.light .promo-banner {
 
   .product-art {
     min-height: 100%;
+    padding: 10px;
   }
 
   .product-art::before {
     width: 78px;
     height: 78px;
-    border-radius: 18px;
   }
 
   .product-art::after {
@@ -1647,10 +2370,25 @@ body.light .promo-banner {
     height: 58px;
   }
 
-  .product-art span {
-    min-width: 54px;
-    min-height: 44px;
-    font-size: 0.67rem;
+  .art-visual-slot {
+    max-width: 82px;
+    height: 82px;
+  }
+
+  .product-art .art-badge {
+    top: 7px;
+    right: 7px;
+    font-size: 0.58rem;
+    padding: 2px 6px;
+  }
+
+  .dimension-realm {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .dimension-gallery {
+    grid-template-columns: 1fr;
   }
 
   .product-info {
@@ -1744,5 +2482,9 @@ body.light .promo-banner {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+
+  .dimension-portal-overlay {
+    display: none !important;
   }
 }
