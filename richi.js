@@ -386,6 +386,47 @@
     slot.replaceChildren(createHardwareSvgNode(variant));
   });
 
+  function applyProductData(products) {
+    productCards.forEach((card, index) => {
+      const product = products[index];
+      if (!product) return;
+
+      card.dataset.productId = product.productId;
+      card.dataset.price = String(product.price);
+      card.dataset.currency = product.currency;
+      card.dataset.popularity = String(product.popularity);
+
+      const name = card.querySelector("h3");
+      const detail = card.querySelector(".product-detail");
+      const price = card.querySelector(".price-pending");
+      const addButton = card.querySelector(".btn-card");
+      if (name) name.textContent = product.name;
+      if (detail) detail.textContent = product.description;
+      if (price) {
+        price.className = "product-price";
+        price.textContent = formatCurrency(product.price, product.currency);
+      }
+      if (addButton) {
+        addButton.disabled = false;
+        addButton.setAttribute("aria-label", `Add ${product.name} to cart`);
+      }
+    });
+  }
+
+  async function loadProductData() {
+    try {
+      const response = await fetch("products.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Catalog request failed with status ${response.status}.`);
+      const products = await response.json();
+      if (!Array.isArray(products)) throw new Error("Catalog data must be an array.");
+      applyProductData(products);
+      updateCatalogControls();
+      filterProducts();
+    } catch (error) {
+      console.error("Richi could not load the product catalog.", error);
+    }
+  }
+
   function hasVerifiedPrice(card) {
     const price = Number(card.dataset.price);
     return card.dataset.price !== undefined && Number.isFinite(price) && price > 0;
@@ -396,17 +437,14 @@
     return card.dataset.popularity !== undefined && Number.isFinite(popularity);
   }
 
-  productCards.forEach((card) => {
-    const addButton = card.querySelector(".btn-card");
-    const hasCartDetails = Boolean(
-      card.dataset.productId &&
-      card.dataset.currency &&
-      hasVerifiedPrice(card)
-    );
-    if (addButton && hasCartDetails) addButton.disabled = false;
-  });
+  function updateCatalogControls() {
+    productCards.forEach((card) => {
+      const addButton = card.querySelector(".btn-card");
+      const hasCartDetails = Boolean(card.dataset.productId && card.dataset.currency && hasVerifiedPrice(card));
+      if (addButton) addButton.disabled = !hasCartDetails;
+    });
 
-  if (sortSelect) {
+    if (!sortSelect) return;
     const hasPrices = productCards.some(hasVerifiedPrice);
     const hasPopularity = productCards.some(hasVerifiedPopularity);
     const priceLowOption = sortSelect.querySelector('option[value="price-low"]');
@@ -416,6 +454,8 @@
     if (priceHighOption) priceHighOption.disabled = !hasPrices;
     if (popularityOption) popularityOption.disabled = !hasPopularity;
   }
+
+  updateCatalogControls();
 
   function readTheme() {
     try {
@@ -1070,4 +1110,5 @@
 
   renderCart();
   filterProducts();
+  loadProductData();
 })();

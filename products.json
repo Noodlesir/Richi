@@ -1,0 +1,65 @@
+[
+  {
+    "productId": "RICHI-CPU-001",
+    "category": "processors",
+    "name": "AMD Ryzen 7 7800X3D",
+    "description": "8-core gaming processor with 3D V-Cache and AM5 support.",
+    "price": 349.99,
+    "currency": "USD",
+    "popularity": 98
+  },
+  {
+    "productId": "RICHI-GPU-001",
+    "category": "graphics-cards",
+    "name": "Radeon RX 7800 XT 16GB",
+    "description": "High-refresh 1440p graphics card with 16GB of GDDR6 memory.",
+    "price": 499.99,
+    "currency": "USD",
+    "popularity": 94
+  },
+  {
+    "productId": "RICHI-MOB-001",
+    "category": "motherboards",
+    "name": "B650E Performance Motherboard",
+    "description": "AM5 ATX motherboard with PCIe 5.0, Wi-Fi 6E, and DDR5 support.",
+    "price": 229.99,
+    "currency": "USD",
+    "popularity": 87
+  },
+  {
+    "productId": "RICHI-RAM-001",
+    "category": "memory",
+    "name": "32GB DDR5-6000 RGB Kit",
+    "description": "Low-latency dual-channel memory kit with configurable RGB lighting.",
+    "price": 109.99,
+    "currency": "USD",
+    "popularity": 91
+  },
+  {
+    "productId": "RICHI-SSD-001",
+    "category": "storage",
+    "name": "2TB PCIe 4.0 NVMe SSD",
+    "description": "Fast 2TB solid-state drive with an integrated thermal spreader.",
+    "price": 139.99,
+    "currency": "USD",
+    "popularity": 96
+  },
+  {
+    "productId": "RICHI-GEAR-001",
+    "category": "gear",
+    "name": "75% Wireless Mechanical Keyboard",
+    "description": "Compact hot-swappable keyboard with multi-device wireless support.",
+    "price": 129.99,
+    "currency": "USD",
+    "popularity": 84
+  },
+  {
+    "productId": "RICHI-BUILD-001",
+    "category": "build",
+    "name": "Creator PC Build Starter Kit",
+    "description": "A curated foundation for a balanced creator-focused desktop build.",
+    "price": 899.99,
+    "currency": "USD",
+    "popularity": 79
+  }
+]
