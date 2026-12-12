@@ -1,154 +1,78 @@
-# Richi Storefront - Premium Computer Components Shop
+# Richi
 
-A modern, responsive storefront for premium computer components with a hidden Admin Dashboard for store owners to manage products without code changes.
+Responsive storefront starter for PC components and accessories, built with
+plain HTML (`richi.html`), CSS (`richi.css`), JavaScript (`richi.js`), and
+JSON catalog data (`products.json`). Uses zero external runtime dependencies.
 
----
+## Project structure
 
-## 🚀 Quick Start
+- `richi.html` — Semantic storefront page with announcement bar, header/search,
+  hero, catalog grid, dimensional component realm, promo/benefits sections,
+  newsletter form, footer, quick-view `<dialog>`, cart drawer, and portal
+  overlay.
+- `richi.css` — Dark/light theme styles (`body.light`), responsive breakpoints,
+  3D dimensional portal vortex and suction animations, component realm layout,
+  and `prefers-reduced-motion` support.
+- `richi.js` — Deferred vanilla JavaScript for async `products.json` hydration,
+  inline SVG hardware artwork generation, dimensional portal transitions,
+  search/category filtering, sorting, quick view, cart drawer, theme
+  persistence, mobile navigation, and newsletter validation.
+- `products.json` — Seven starter catalog records (`RICHI-CPU-001` through
+  `RICHI-BUILD-001`) with category, name, description, USD price, and
+  popularity score.
+- `DEVELOPMENT_PLAN.md` — Current project status, known implementation gaps, and
+  pre-launch roadmap.
+- `reports/CODE_REVIEW.md` & `reports/QA_REPORT.md` — Current code review and
+  QA verification reports.
 
-### 1. Start the Static Site
+## Current features
 
-Run a local HTTP server from the project folder (do not open the HTML files as `file://` URLs):
+- **Async catalog hydration (`products.json`)**: When served over HTTP(S),
+  `richi.js` fetches `products.json` and populates the seven catalog cards with
+  product titles, descriptions, USD prices, and popularity values, enabling
+  **Add to cart** and **Sort** options (`Price: Low to High`,
+  `Price: High to Low`, `Popularity`). If `products.json` cannot be loaded
+  (for example, when opened directly via `file://`), cards stay safely in their
+  disabled placeholder state.
+- **Dimensional component portal & hardware visuals**: All seven catalog cards
+  render custom inline SVG hardware artwork. Selecting a specific category
+  filter (`Processors`, `Graphics cards`, `Motherboards`, `Memory`, `Storage`,
+  `Gear`) or clicking a category card launches a 3D portal vortex sequence
+  (`#dimension-portal`) that opens into `#dimension-realm`, a visual showcase
+  filled with category-specific component cards (including AMD and Intel
+  processor visuals), `Replay portal warp`, `All categories` exit, search
+  filtering, and `prefers-reduced-motion` fallback.
+- **Storefront controls**: Responsive layout, mobile navigation drawer,
+  persistent dark/light theme toggle (`localStorage`), catalog text search,
+  Quick View `<dialog>` with SVG hardware preview, accessible cart drawer with
+  quantity/removal and currency validation, and client-side newsletter email
+  validation.
 
-```bash
-# Using Python
-py -m http.server 8000
+## Local admin dashboard
 
-# Or using Node.js
-npx serve .
-```
+Run a local HTTP server from this folder (for example, `py -m http.server 8000`)
+and open `http://localhost:8000/admin.html`. The demo password is
+`richi_admin_2024`.
 
-Open `http://localhost:8000/richi.html` for the storefront or `http://localhost:8000/admin.html` for the admin demo.
-In VS Code, you can also use the Live Server extension and open `admin.html` through its local server URL.
+The dashboard is separate from the storefront and its CSS/JavaScript. It can
+add, edit, search, and delete products; changes are stored only in the current
+browser's local storage. Use **Export products.json** to download the changed
+catalog, then replace the project catalog yourself if you want the storefront
+to use it. **Reset to catalog file** clears local browser edits.
 
-### 2. Access Admin Dashboard
+This static demo is not secure authentication: its password is visible in the
+browser code, and changes do not sync across browsers or write files on the
+server. Do not expose it as a production admin tool. Real shared management
+requires server-side authentication and catalog persistence.
 
-To open the local admin demo:
+## Before launch
 
-1. Start the static site as described above.
-2. Visit `http://localhost:8000/admin.html`.
-3. Enter the demo password: `richi_admin_2024`.
-4. Add products, update prices, delete products, or export the catalog.
-
-This is a browser-only demo, not secure owner authentication. Product edits are stored in that browser's local storage; use Export to download the updated JSON. There is currently no backend to write changes to the project file or protect an admin route.
-
----
-
-## 📁 Project Structure
-
-```
-RICCHII/
-├── richi.html          # Public storefront entry point
-├── richi.css           # Styles (storefront + admin)
-├── richi.js            # JavaScript (dynamic rendering + admin logic)
-├── admin.html          # Admin dashboard (private entry point)
-├── products.json       # Product data store
-├── DEVELOPMENT_PLAN.md # Detailed development documentation
-└── README.md           # This file
-```
-
----
-
-## 🎨 Features
-
-### Public Storefront
-- ✅ Dynamic product catalog rendering (non-index-based)
-- ✅ Search & filter by category
-- ✅ Sort by: Featured, Price (Low/High), Popularity
-- ✅ Shopping cart with quantity management
-- ✅ Quick View modal with product visuals
-- ✅ Portal dimensional launches
-- ✅ Dark mode default + light theme support
-- ✅ Fully responsive (mobile/tablet/desktop)
-- ✅ Accessible (keyboard navigation, ARIA labels)
-
-### Local Admin Demo
-- Demo password gate (not security; password is present in client-side code)
-- ➕ Add new products
-- ✏️ Update product prices
-- 🗑️ Delete products with confirmation
-- 🔍 Search products
-- 💾 Export catalog JSON
-
----
-
-## 🔐 Admin Access
-
-### Default Owner Password
-```
-richi_admin_2024
-```
-
-This is a demo password only. Changing it in `richi.js` does not provide production security because browser code is publicly accessible. Do not use this admin page on a public deployment.
-
----
-
-## 🛠️ Development Setup
-
-Serve the folder over HTTP using the Quick Start instructions. The admin demo saves to browser local storage and exports JSON; it does not save directly to `products.json`.
-
----
-
-## 📊 Sample Products
-
-The `products.json` includes 7 sample products across categories:
-
-- **Processors**: AMD Ryzen 9 7950X, Intel Core i9-14900K
-- **Graphics Cards**: RTX 4090
-- **Motherboards**: X670E ATX
-- **Memory**: RGB Memory Kit 32GB
-- **Storage**: NVMe SSD 2TB
-- **Gear**: RGB Mechanical Keyboard
-
-Each with unique SVG visual variants.
-
----
-
-## 🎯 Implementation Notes
-
-### 1. Separate Admin Page
-`admin.html` is a separate entry point and is not linked from the storefront. The password prompt is client-side only and does not protect the page or data from a determined user.
-
-### 2. Dynamic Catalog Rendering
-Products are rendered dynamically from `storefrontState.products`, not index-based hydration. Adding/removing products automatically updates the grid.
-
-### 3. CSS Fixes Applied
-- `.product-price` spans full width (`grid-column: 1 / -1`)
-- Active "Add to cart" buttons styled intentionally
-- Disabled buttons muted with proper cursor state
-
----
-
-## 🔧 Backend Status
-
-No backend or API server is included. Production authentication and shared product persistence require a server implementation; the current admin page is for local demonstration only.
-
----
-
-## 📝 Verification Checklist
-
-Before deploying to production:
-
-- [ ] Unauthenticated requests to `/api/products` return 401
-- [ ] Admin dashboard hidden from public storefront DOM
-- [ ] Adding a product appears immediately after reload
-- [ ] Category filters, sorting, search all work with new products
-- [ ] Quick View modal displays correct data
-- [ ] Add to Cart works for all new products
-- [ ] Removing product deletes cleanly from storefront
-- [ ] Responsive layout works on mobile/tablet/desktop
-- [ ] Both dark and light themes render correctly
-- [ ] Keyboard-only navigation works
-- [ ] Zero console errors in DevTools
-
----
-
-## 🤝 Support
-
-For questions or issues, refer to `DEVELOPMENT_PLAN.md` for implementation details.
-
----
-
-**Version**: 1.0  
-**License**: Proprietary  
-**Last Updated**: December 2026
+- Serve the site over HTTP(S) during verification so `fetch("products.json")`
+  succeeds.
+- Finish styling hydrated `.product-price` and enabled `.btn-card:not(:disabled)`
+  states in `richi.css`, and pass hydrated details into main-card Quick View.
+- Connect real checkout, inventory, delivery, returns, payment, support, and
+  newsletter backend services before launch.
+- Complete live browser QA across desktop and mobile viewports. See
+  `DEVELOPMENT_PLAN.md`, `reports/CODE_REVIEW.md`, and `reports/QA_REPORT.md`
+  for details.
