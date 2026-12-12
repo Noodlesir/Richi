@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local Richi product catalog dashboard">
+  <meta name="theme-color" content="#0b1220">
+  <title>Richi | Admin Dashboard</title>
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="login-panel" id="login-panel" aria-labelledby="login-title">
+      <a class="brand" href="richi.html"><span>R</span> RICHI<span class="brand-dot">.</span></a>
+      <p class="eyebrow">Store management</p>
+      <h1 id="login-title">Admin dashboard</h1>
+      <p class="muted">Sign in to manage this browser's local product catalog.</p>
+      <p class="notice" role="note">Demo only: this client-side password is visible in the site code and does not secure a public website.</p>
+      <form id="login-form">
+        <label for="admin-password">Demo password</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button button-primary" type="submit">Continue</button>
+      </form>
+      <p id="login-message" class="message" role="alert" aria-live="polite"></p>
+      <a class="back-link" href="richi.html">Back to storefront</a>
+    </section>
+
+    <section id="dashboard" hidden>
+      <header class="topbar">
+        <a class="brand" href="richi.html"><span>R</span> RICHI<span class="brand-dot">.</span></a>
+        <div class="topbar-actions">
+          <a class="button button-secondary" href="richi.html">View storefront</a>
+          <button class="button button-secondary" id="sign-out" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <div class="heading-row">
+          <div>
+            <p class="eyebrow">Store management</p>
+            <h1>Product dashboard</h1>
+            <p class="muted">Changes stay in this browser until you export the catalog.</p>
+          </div>
+          <button class="button button-secondary" id="reset-catalog" type="button">Reset to catalog file</button>
+        </div>
+
+        <p class="notice" role="note">Local demo only. Edits are saved to this browser, not to <code>products.json</code> or other visitors' browsers. Do not use this page as production admin authentication.</p>
+        <p id="dashboard-message" class="message" role="status" aria-live="polite"></p>
+
+        <div class="dashboard-grid">
+          <section class="panel form-panel" aria-labelledby="form-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Catalog</p>
+                <h2 id="form-title">Add a product</h2>
+              </div>
+            </div>
+            <form id="product-form" class="product-form">
+              <label for="product-id">Product ID</label>
+              <input id="product-id" name="productId" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,39}" title="Use 2–40 letters, numbers, hyphens, or underscores.">
+
+              <label for="product-name">Name</label>
+              <input id="product-name" name="name" required maxlength="120">
+
+              <label for="product-category">Category</label>
+              <select id="product-category" name="category" required>
+                <option value="processors">Processors</option>
+                <option value="graphics-cards">Graphics cards</option>
+                <option value="motherboards">Motherboards</option>
+                <option value="memory">Memory</option>
+                <option value="storage">Storage</option>
+                <option value="gear">Gear</option>
+                <option value="build">Builds</option>
+              </select>
+
+              <label for="product-description">Description</label>
+              <textarea id="product-description" name="description" rows="3" maxlength="500"></textarea>
+
+              <div class="form-pair">
+                <div>
+                  <label for="product-price">Price</label>
+                  <input id="product-price" name="price" type="number" min="0.01" step="0.01" required>
+                </div>
+                <div>
+                  <label for="product-currency">Currency</label>
+                  <select id="product-currency" name="currency">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                  </select>
+                </div>
+              </div>
+
+              <label for="product-popularity">Popularity (0–100)</label>
+              <input id="product-popularity" name="popularity" type="number" min="0" max="100" step="1" value="0" required>
+              <div class="form-actions">
+                <button class="button button-primary" id="save-product" type="submit">Add product</button>
+                <button class="button button-secondary" id="cancel-edit" type="button" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel catalog-panel" aria-labelledby="catalog-title">
+            <div class="panel-heading catalog-heading">
+              <div>
+                <p class="eyebrow">Inventory</p>
+                <h2 id="catalog-title">Product catalog <span class="count" id="product-count">0</span></h2>
+              </div>
+              <label class="search-label" for="catalog-search">Search products</label>
+              <input id="catalog-search" class="search-input" type="search" placeholder="Search by name or ID">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+                </thead>
+                <tbody id="product-list"></tbody>
+              </table>
+              <p id="empty-state" class="empty-state" hidden>No products match your search.</p>
+            </div>
+            <div class="catalog-actions">
+              <button class="button button-secondary" id="export-catalog" type="button">Export products.json</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -48,8 +48,30 @@ JSON catalog data (`products.json`). Uses zero external runtime dependencies.
   quantity/removal and currency validation, and client-side newsletter email
   validation.
 
+<<<<<<< HEAD
 ## Before launch
 
+=======
+## Local admin dashboard
+
+Run a local HTTP server from this folder (for example, `py -m http.server 8000`)
+and open `http://localhost:8000/admin.html`. The demo password is
+`richi_admin_2024`.
+
+The dashboard is separate from the storefront and its CSS/JavaScript. It can
+add, edit, search, and delete products; changes are stored only in the current
+browser's local storage. Use **Export products.json** to download the changed
+catalog, then replace the project catalog yourself if you want the storefront
+to use it. **Reset to catalog file** clears local browser edits.
+
+This static demo is not secure authentication: its password is visible in the
+browser code, and changes do not sync across browsers or write files on the
+server. Do not expose it as a production admin tool. Real shared management
+requires server-side authentication and catalog persistence.
+
+## Before launch
+
+>>>>>>> 2b4db42b411e8ea50abc2229b5a08a8cf276623c
 - Serve the site over HTTP(S) during verification so `fetch("products.json")`
   succeeds.
 - Finish styling hydrated `.product-price` and enabled `.btn-card:not(:disabled)`
