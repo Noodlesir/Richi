@@ -1,718 +1,1114 @@
-/**
- * Richi Storefront - Admin Dashboard & Public Store
- * 
- * This file handles:
- * 1. Dynamic storefront catalog rendering (non-index-based hydration)
- * 2. Cart management
- * 3. Category filtering and sorting
- * 4. Quick View modals
- * 5. Portal dimensional launches
- * 6. Admin Dashboard with authentication and CRUD operations
- */
+"use strict";
 
-// ============== Configuration & State ==============
+(() => {
+  const body = document.body;
+  const themeToggle = document.getElementById("theme-toggle");
+  const announcement = document.getElementById("announcement");
+  const announcementClose = document.getElementById("announcement-close");
+  const mobileMenuButton = document.getElementById("mobile-menu-btn");
+  const mobileNav = document.getElementById("mobile-nav");
+  const searchForm = document.getElementById("search-form");
+  const searchInput = document.getElementById("search-input");
+  const sortSelect = document.getElementById("sort-select");
+  const filterButtons = Array.from(document.querySelectorAll("[data-category].filter-btn"));
+  const productCards = Array.from(document.querySelectorAll(".product-card"));
+  const resultsStatus = document.getElementById("results-status");
+  const noResults = document.getElementById("no-results");
+  const productsGrid = document.getElementById("products-grid");
+  const dimensionRealm = document.getElementById("dimension-realm");
+  const dimensionBackdropField = document.getElementById("dimension-backdrop-field");
+  const dimensionTitle = document.getElementById("dimension-title");
+  const dimensionSubtitle = document.getElementById("dimension-subtitle");
+  const dimensionGallery = document.getElementById("dimension-gallery");
+  const dimensionReplayBtn = document.getElementById("dimension-replay");
+  const dimensionExitBtn = document.getElementById("dimension-exit");
+  const dimensionPortal = document.getElementById("dimension-portal");
+  const portalSuctionStage = document.getElementById("portal-suction-stage");
+  const portalStatusText = document.getElementById("portal-status-text");
+  const cartButton = document.getElementById("cart-btn");
+  const cartPanel = document.getElementById("cart-panel");
+  const cartClose = document.getElementById("cart-close");
+  const cartBackdrop = document.getElementById("drawer-backdrop");
+  const cartItemsList = document.getElementById("cart-items");
+  const cartEmpty = document.getElementById("cart-empty");
+  const cartCount = document.getElementById("cart-count");
+  const cartNote = document.querySelector(".cart-note");
+  const cartTotal = document.getElementById("cart-total");
+  const cartSubtotal = document.getElementById("cart-subtotal");
+  const newsletterForm = document.getElementById("newsletter-form");
+  const newsletterEmail = document.getElementById("newsletter-email");
+  const newsletterStatus = document.getElementById("newsletter-status");
+  const quickViewDialog = document.getElementById("quick-view-dialog");
+  const quickViewContent = document.getElementById("quick-view-content");
+  const cart = new Map();
+  let selectedCategory = "all";
+  let activeDimension = null;
+  let portalTimers = [];
+  let svgUidCounter = 0;
+  let previousFocus = null;
 
-const CONFIG = {
-  API_BASE: '/api',
-  SESSION_COOKIE_NAME: 'richi_session',
-  SESSION_DURATION_MS: 24 * 60 * 60 * 1000,
-  OWNER_PASSWORD: 'richi_admin_2024'
-};
+  const DIMENSION_CONFIG = {
+    processors: {
+      title: "Processors Dimension",
+      subtitle: "A silicon realm filled with AMD and Intel desktop, workstation, and high-core-count processor visuals.",
+      portalMessage: "Pulling AMD & Intel processors into dimension...",
+      suctionGlows: ["#ff5b37", "#3eb6ff", "#ff8a3d", "#38d9d0"],
+      items: [
+        { variant: "amd-ryzen", brand: "amd", brandLabel: "AMD", name: "AMD Desktop Processor", meta: "Notched AM5 heatspreader visual with gold contact matrix and crimson accent." },
+        { variant: "intel-core", brand: "intel", brandLabel: "Intel", name: "Intel Core Processor", meta: "LGA-style brushed metallic IHS with sapphire PCB and cyan compute glow." },
+        { variant: "amd-x3d", brand: "amd", brandLabel: "AMD", name: "AMD 3D-Cache Chiplet", meta: "Exposed multi-chiplet silicon package featuring stacked cache architecture." },
+        { variant: "intel-unlocked", brand: "intel", brandLabel: "Intel", name: "Intel Unlocked Silicon", meta: "High-frequency copper-core processor layout with precision trace array." },
+        { variant: "amd-epyc", brand: "amd", brandLabel: "AMD", name: "AMD Multi-CCD Workstation", meta: "Wide multi-die processor visual built for heavy parallel workloads." },
+        { variant: "intel-mobile", brand: "intel", brandLabel: "Intel", name: "Intel Tile SoC Package", meta: "Compact multi-tile processor substrate with mirror-finish compute dies." }
+      ]
+    },
+    "graphics-cards": {
+      title: "Graphics Cards Dimension",
+      subtitle: "Step into a cooling-shroud vault packed with tri-fan, vapor-chamber, and liquid-cooled GPU visuals.",
+      portalMessage: "Warping graphics cards into dimension...",
+      suctionGlows: ["#38d9d0", "#8b6cff", "#ff5b37", "#6a9cff"],
+      items: [
+        { variant: "gpu-trifan", brand: "rtx", brandLabel: "Flagship", name: "Triple-Fan Axial GPU", meta: "Full-length 3-fan shroud with illuminated edge bar and copper heatpipes." },
+        { variant: "gpu-founders", brand: "ref", brandLabel: "Reference", name: "Dual-Axial Vapor GPU", meta: "Precision unibody fin-stack frame with flow-through cooling fan." },
+        { variant: "gpu-radeon", brand: "amd", brandLabel: "Radeon-Style", name: "Crimson Tri-Fan GPU", meta: "Matte charcoal & crimson gaming shroud with triple high-airflow blades." },
+        { variant: "gpu-compact", brand: "sff", brandLabel: "Compact", name: "Dual-Fan SFF Graphics Card", meta: "Two-slot compact GPU visual engineered for tight airflow builds." },
+        { variant: "gpu-hybrid", brand: "aio", brandLabel: "Hybrid", name: "Liquid-Cooled GPU Block", meta: "Full-cover waterblock aesthetic with braided coolant ports." },
+        { variant: "gpu-white", brand: "ice", brandLabel: "Frost", name: "Ice-Edition Tri-Fan GPU", meta: "Clean silver-white aluminum shroud with frost-cyan fan rings." }
+      ]
+    },
+    motherboards: {
+      title: "Motherboards Dimension",
+      subtitle: "Explore full-ATX, Micro-ATX, and Mini-ITX circuit board layouts with armored slots and VRM cooling.",
+      portalMessage: "Pulling motherboards into dimension...",
+      suctionGlows: ["#45d1b8", "#f5b942", "#38d9d0", "#6a9cff"],
+      items: [
+        { variant: "mobo-atx", brand: "atx", brandLabel: "ATX", name: "ATX Performance Motherboard", meta: "Full-size board with dual VRM heatsinks, 4 DIMM slots, and armored PCIe." },
+        { variant: "mobo-itx", brand: "itx", brandLabel: "Mini-ITX", name: "Mini-ITX Compact Board", meta: "High-density footprint with oversized thermal armor and M.2 stack." },
+        { variant: "mobo-creator", brand: "pro", brandLabel: "Creator", name: "Brushed Silver Creator Board", meta: "Clean metallic shields with gold trace accents and multi-M.2 cooling." },
+        { variant: "mobo-oc", brand: "oc", brandLabel: "Extreme OC", name: "2-DIMM Overclocking Board", meta: "Stealth matte PCB with dual-slot memory trace optimization." },
+        { variant: "mobo-matx", brand: "matx", brandLabel: "Micro-ATX", name: "Micro-ATX Balanced Board", meta: "Versatile mid-size layout with cyan diagnostic accents." }
+      ]
+    },
+    memory: {
+      title: "Memory Dimension",
+      subtitle: "High-bandwidth DDR5 kits, low-profile matte sticks, and precision aluminum heatspreaders.",
+      portalMessage: "Warping memory modules into dimension...",
+      suctionGlows: ["#d85cff", "#38d9d0", "#6a9cff", "#ff6ea8"],
+      items: [
+        { variant: "ram-rgb", brand: "rgb", brandLabel: "RGB DDR5", name: "Prism RGB Dual-Channel Kit", meta: "Sculpted dark heatspreader topped with a glowing cyan-violet light bar." },
+        { variant: "ram-lowprofile", brand: "stealth", brandLabel: "Low-Profile", name: "Matte Stealth DIMM", meta: "Compact clearance module designed to fit beneath large air coolers." },
+        { variant: "ram-silver", brand: "oc", brandLabel: "Titanium", name: "Brushed Aluminum Fin Kit", meta: "Machined metallic heatspreader with exposed top cooling fins." },
+        { variant: "ram-white", brand: "ice", brandLabel: "Frost RGB", name: "White Diffuser Memory Kit", meta: "Minimal white aluminum casing with soft cyan-ice top glow." },
+        { variant: "ram-ecc", brand: "work", brandLabel: "Workstation", name: "Registered ECC Module", meta: "Exposed DRAM IC layout with center PMIC and thermal pads." }
+      ]
+    },
+    storage: {
+      title: "Storage Dimension",
+      subtitle: "Ultra-fast PCIe NVMe M.2 drives, finned thermal shields, and solid-state storage arrays.",
+      portalMessage: "Pulling solid-state storage into dimension...",
+      suctionGlows: ["#4fa8ff", "#38d9d0", "#f5b942", "#6a9cff"],
+      items: [
+        { variant: "ssd-heatsink", brand: "gen5", brandLabel: "PCIe Gen5", name: "Finned Heatsink M.2 NVMe", meta: "Layered aluminum thermal fin array cooling a high-speed M.2 module." },
+        { variant: "ssd-nvme", brand: "m2", brandLabel: "M.2 2280", name: "Bare NVMe Silicon Stick", meta: "Exposed controller, DRAM cache, and dual NAND flash packages." },
+        { variant: "ssd-sata", brand: "sata", brandLabel: "2.5\" SATA", name: "Brushed 2.5-inch SATA SSD", meta: "Anodized dark-metal enclosure with precision chamfered edges." },
+        { variant: "ssd-portable", brand: "usb", brandLabel: "Portable", name: "Rugged External USB-C SSD", meta: "Pocket-sized ribbed aluminum shell with status LED indicator." },
+        { variant: "ssd-aic", brand: "aic", brandLabel: "Add-In Card", name: "PCIe Add-In Storage Card", meta: "Full-height finned storage card with gold PCIe edge connector." }
+      ]
+    },
+    gear: {
+      title: "Gear Dimension",
+      subtitle: "Mechanical keyboards, lightweight mice, studio headsets, and high-refresh displays.",
+      portalMessage: "Entering the peripherals & gear dimension...",
+      suctionGlows: ["#ff7a45", "#6a9cff", "#38d9d0", "#e056fd"],
+      items: [
+        { variant: "gear-keyboard", brand: "kbd", brandLabel: "75% Mech", name: "Custom Mechanical Keyboard", meta: "Compact aluminum chassis with backlit keycaps and rotary media knob." },
+        { variant: "gear-mouse", brand: "mouse", brandLabel: "Wireless", name: "Ultralight Gaming Mouse", meta: "Sculpted low-mass shell with glowing scroll-wheel ring." },
+        { variant: "gear-headset", brand: "audio", brandLabel: "Spatial Audio", name: "Studio Gaming Headset", meta: "Plush closed-back earcups with brushed yoke and boom mic." },
+        { variant: "gear-monitor", brand: "display", brandLabel: "Curved", name: "High-Refresh Curved Monitor", meta: "Ultra-thin bezel display with cyan horizon glow and sleek stand." },
+        { variant: "gear-controller", brand: "pad", brandLabel: "Pro Pad", name: "Wireless Pro Controller", meta: "Ergonomic dual-stick gamepad with precision triggers." }
+      ]
+    }
+  };
 
-// SVG Markup variants for visual previews
-const SVG_MARKUP_VARIANTS = {
-  'amd-ryzen': '<svg viewBox="0 0 100 60"><circle cx="50" cy="30" r="25" fill="#9b23ea"/><path d="M25,30 L35,35 M65,35 L75,30 M25,40 L35,35 M65,35 L75,40" stroke="#fff" stroke-width="2"/><circle cx="50" cy="15" r="8" fill="#ffcc00"/><text x="45" y="25" font-size="8" fill="#fff">AMDR</text></svg>',
-  'intel-core': '<svg viewBox="0 0 100 60"><circle cx="50" cy="30" r="25" fill="#0071c5"/><path d="M25,30 L35,40 M65,40 L75,30" stroke="#fff" stroke-width="3"/><rect x="38" y="15" width="24" height="25" rx="5" fill="#fff"/><text x="45" y="28" font-size="8" fill="#0071c5">INTEL</text></svg>',
-  'gpu-trifan': '<svg viewBox="0 0 100 60"><path d="M10,15 L90,15 L80,30 L90,45 L10,45 Z" fill="#7c3aed"/><circle cx="50" cy="30" r="12" fill="#ffd700"/><circle cx="50" cy="30" r="6" fill="#fff"/><text x="38" y="34" font-size="7" fill="#fff">TRIFAN</text></svg>',
-  'mobo-atx': '<svg viewBox="0 0 100 60"><rect x="5" y="5" width="90" height="50" rx="8" fill="#3b82f6"/><circle cx="45" cy="30" r="15" fill="#fff"/><text x="40" y="36" font-size="7" fill="#000">ATX</text><circle cx="65" cy="30" r="15" fill="#fff"/><text x="60" y="36" font-size="7" fill="#000">LGA</text></svg>',
-  'ram-rgb': '<svg viewBox="0 0 100 60"><rect x="10" y="15" width="80" height="30" rx="4" fill="#3b82f6"/><circle cx="30" cy="30" r="3" fill="#ff00ff"/><circle cx="50" cy="30" r="3" fill="#ffff00"/><circle cx="70" cy="30" r="3" fill="#00ff00"/><circle cx="30" cy="30" r="2" fill="#00ffff"/><circle cx="50" cy="30" r="2" fill="#ff00ff"/><circle cx="70" cy="30" r="2" fill="#ffff00"/></svg>',
-  'ssd-heatsink': '<svg viewBox="0 0 100 60"><rect x="5" y="10" width="90" height="40" rx="8" fill="#333"/><rect x="15" y="20" width="70" height="20" rx="4" fill="#555"/><circle cx="50" cy="35" r="18" fill="#ffcc00"/><text x="38" y="42" font-size="6" fill="#000">NVMe</text></svg>',
-  'gear-keyboard': '<svg viewBox="0 0 100 60"><rect x="5" y="15" width="90" height="30" rx="4" fill="#2a2a2a"/><path d="M15,18 L20,22 M15,37 L20,41 M35,18 L40,22 M35,37 L40,41 M60,18 L65,22 M60,37 L65,41 M85,18 L90,22 M85,37 L90,41" stroke="#ff00ff" stroke-width="2"/><circle cx="45" cy="25" r="4" fill="#00ff00"/><circle cx="50" cy="35" r="4" fill="#ffff00"/><circle cx="55" cy="25" r="4" fill="#ff00ff"/></svg>'
-};
+  const CATEGORY_DEFAULT_VARIANT = {
+    processors: "amd-ryzen",
+    "graphics-cards": "gpu-trifan",
+    motherboards: "mobo-atx",
+    memory: "ram-rgb",
+    storage: "ssd-heatsink",
+    gear: "gear-keyboard",
+    build: "build-tower"
+  };
 
-const VARIANT_DISPLAY_NAMES = {
-  'amd-ryzen': 'AMD Ryzen',
-  'intel-core': 'Intel Core',
-  'gpu-trifan': 'RTX Trifan',
-  'mobo-atx': 'ATX Motherboard',
-  'ram-rgb': 'RGB Memory',
-  'ssd-heatsink': 'NVMe SSD',
-  'gear-keyboard': 'Mechanical Keyboard'
-};
-
-const DEFAULT_VARIANT = 'amd-ryzen';
-
-let storefrontState = {
-  products: [],
-  cart: [],
-  sortOption: 'featured',
-  searchQuery: '',
-  categoryFilter: ''
-};
-
-let adminState = {
-  isAuthenticated: false,
-  sessionToken: null
-};
-
-// ============== Utility Functions ==============
-
-const formatDate = (dateString) => new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-
-const generateProductId = (category, existingIds) => {
-  const baseName = `${category.toUpperCase().replace(/-/g, '')}`;
-  let counter = 1;
-  while (existingIds.some(id => id.startsWith(`${baseName}-00`))) {
-    counter++;
+  function svgMarkupForVariant(variant, uid) {
+    switch (variant) {
+      case "amd-ryzen":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <defs>
+            <linearGradient id="pcb-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#17382e"/><stop offset="100%" stop-color="#0b1d18"/></linearGradient>
+            <linearGradient id="ihs-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d8e2ec"/><stop offset="50%" stop-color="#9fb0c2"/><stop offset="100%" stop-color="#697a8c"/></linearGradient>
+            <linearGradient id="amd-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff6b3d"/><stop offset="100%" stop-color="#d92b2b"/></linearGradient>
+          </defs>
+          <rect x="26" y="10" width="128" height="120" rx="10" fill="url(#pcb-${uid})" stroke="#4cd49e" stroke-width="1.5"/>
+          <g fill="#e5b84b">
+            <rect x="33" y="18" width="6" height="4" rx="1"/><rect x="44" y="18" width="6" height="4" rx="1"/><rect x="130" y="18" width="6" height="4" rx="1"/><rect x="141" y="18" width="6" height="4" rx="1"/>
+            <rect x="33" y="118" width="6" height="4" rx="1"/><rect x="44" y="118" width="6" height="4" rx="1"/><rect x="130" y="118" width="6" height="4" rx="1"/><rect x="141" y="118" width="6" height="4" rx="1"/>
+            <polygon points="33,110 41,110 33,102"/>
+          </g>
+          <path d="M56 20 H124 L132 28 V42 L140 50 V90 L132 98 V112 L124 120 H56 L48 112 V98 L40 90 V50 L48 42 V28 Z" fill="url(#ihs-${uid})" stroke="#eef4fa" stroke-width="1.4"/>
+          <rect x="64" y="38" width="52" height="64" rx="6" fill="none" stroke="rgba(16,28,42,0.35)" stroke-width="1.4"/>
+          <rect x="74" y="47" width="32" height="32" rx="4" fill="url(#amd-${uid})"/>
+          <path d="M81 55 H99 V73 L93 67 V61 H87 Z" fill="#ffffff"/>
+          <text x="90" y="96" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="900" fill="#182433" letter-spacing="1.5">AMD</text>
+        </svg>`;
+      case "amd-x3d":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <defs>
+            <linearGradient id="x3d-pcb-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2a151c"/><stop offset="100%" stop-color="#12090e"/></linearGradient>
+            <linearGradient id="x3d-die-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5b37"/><stop offset="100%" stop-color="#ffaa2b"/></linearGradient>
+          </defs>
+          <rect x="26" y="10" width="128" height="120" rx="10" fill="url(#x3d-pcb-${uid})" stroke="#ff6b3d" stroke-width="1.6"/>
+          <rect x="44" y="24" width="92" height="92" rx="8" fill="#1b2638" stroke="#f5b942" stroke-width="1.4"/>
+          <rect x="54" y="34" width="32" height="30" rx="4" fill="url(#x3d-die-${uid})" stroke="#ffd37a" stroke-width="1.2"/>
+          <rect x="94" y="34" width="32" height="30" rx="4" fill="url(#x3d-die-${uid})" stroke="#ffd37a" stroke-width="1.2"/>
+          <rect x="54" y="74" width="72" height="30" rx="4" fill="#293a54" stroke="#38d9d0" stroke-width="1.3"/>
+          <path d="M62 84 H118 M62 94 H104" stroke="#ff914d" stroke-width="2.4" stroke-linecap="round"/>
+          <text x="90" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8.5" font-weight="800" fill="#ffb37a" letter-spacing="1.4">AMD 3D-CACHE</text>
+        </svg>`;
+      case "amd-epyc":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="16" y="16" width="148" height="108" rx="10" fill="#142923" stroke="#ff6b3d" stroke-width="1.5"/>
+          <rect x="26" y="24" width="128" height="92" rx="7" fill="#9fb1c4" stroke="#e8f0f7" stroke-width="1.4"/>
+          <g fill="#223244" stroke="#ff7a45" stroke-width="1">
+            <rect x="35" y="34" width="22" height="16" rx="2"/><rect x="63" y="34" width="22" height="16" rx="2"/><rect x="95" y="34" width="22" height="16" rx="2"/><rect x="123" y="34" width="22" height="16" rx="2"/>
+            <rect x="35" y="90" width="22" height="16" rx="2"/><rect x="63" y="90" width="22" height="16" rx="2"/><rect x="95" y="90" width="22" height="16" rx="2"/><rect x="123" y="90" width="22" height="16" rx="2"/>
+          </g>
+          <rect x="66" y="57" width="48" height="26" rx="4" fill="#d93b2b"/>
+          <text x="90" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="900" fill="#ffffff" letter-spacing="1.2">AMD</text>
+        </svg>`;
+      case "intel-core":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <defs>
+            <linearGradient id="int-pcb-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#103666"/><stop offset="100%" stop-color="#081a36"/></linearGradient>
+            <linearGradient id="int-ihs-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ebf4fc"/><stop offset="52%" stop-color="#a8bfd6"/><stop offset="100%" stop-color="#6b829c"/></linearGradient>
+            <linearGradient id="int-glow-${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38d9d0"/><stop offset="100%" stop-color="#2b7bff"/></linearGradient>
+          </defs>
+          <rect x="28" y="10" width="124" height="120" rx="9" fill="url(#int-pcb-${uid})" stroke="#4da3ff" stroke-width="1.6"/>
+          <path d="M40 24 H52 V19 H128 V24 H140 V54 H145 V86 H140 V116 H128 V121 H52 V116 H40 V86 H35 V54 H40 Z" fill="url(#int-ihs-${uid})" stroke="#ffffff" stroke-width="1.2"/>
+          <rect x="57" y="34" width="66" height="72" rx="7" fill="none" stroke="rgba(16,42,78,0.35)" stroke-width="1.4"/>
+          <rect x="68" y="45" width="44" height="28" rx="5" fill="url(#int-glow-${uid})"/>
+          <circle cx="104" cy="54" r="3" fill="#ffffff"/>
+          <text x="90" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="900" fill="#0d284d" letter-spacing="1">intel</text>
+          <polygon points="34,122 43,122 34,113" fill="#f5c542"/>
+        </svg>`;
+      case "intel-unlocked":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="28" y="10" width="124" height="120" rx="9" fill="#091a34" stroke="#38d9d0" stroke-width="1.6"/>
+          <rect x="42" y="22" width="96" height="96" rx="8" fill="#182b47" stroke="#5fb3ff" stroke-width="1.4"/>
+          <rect x="58" y="34" width="64" height="72" rx="6" fill="#0b1728" stroke="#38d9d0" stroke-width="1.4"/>
+          <g stroke="#3eb6ff" stroke-width="2" fill="none">
+            <path d="M70 46 H110 V64 H70 Z"/><path d="M74 74 H106 M74 84 H106 M74 94 H94"/>
+          </g>
+          <text x="90" y="59" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" font-weight="900" fill="#8eeeff" letter-spacing="1">CORE</text>
+        </svg>`;
+      case "intel-mobile":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="20" y="20" width="140" height="100" rx="8" fill="#0d2e5c" stroke="#53b4ff" stroke-width="1.5"/>
+          <rect x="34" y="34" width="44" height="72" rx="5" fill="#1b4d8c" stroke="#7dd3fc" stroke-width="1.3"/>
+          <rect x="86" y="34" width="28" height="34" rx="4" fill="#38d9d0"/>
+          <rect x="120" y="34" width="26" height="34" rx="4" fill="#4da3ff"/>
+          <rect x="86" y="74" width="60" height="32" rx="4" fill="#132542" stroke="#38d9d0" stroke-width="1.2"/>
+          <circle cx="56" cy="70" r="12" fill="#091b36" stroke="#7dd3fc" stroke-width="1.5"/>
+        </svg>`;
+      case "gpu-trifan":
+      case "gpu-radeon":
+      case "gpu-white": {
+        const isRadeon = variant === "gpu-radeon";
+        const isWhite = variant === "gpu-white";
+        const bodyFill = isWhite ? "#dce6f0" : "#152338";
+        const rimColor = isRadeon ? "#ff5b37" : (isWhite ? "#38d9d0" : "#38d9d0");
+        const bladeColor = isRadeon ? "#ff7b5c" : (isWhite ? "#58b6f7" : "#44d5d2");
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="12" y="36" width="156" height="64" rx="10" fill="${bodyFill}" stroke="${rimColor}" stroke-width="1.8"/>
+          <rect x="20" y="42" width="140" height="5" rx="2.5" fill="${rimColor}"/>
+          <rect x="18" y="100" width="68" height="8" rx="2" fill="#e2b444"/>
+          <rect x="92" y="100" width="24" height="8" rx="2" fill="#e2b444"/>
+          <g fill="#0c1522" stroke="${bladeColor}" stroke-width="1.8">
+            <circle cx="44" cy="71" r="20"/><circle cx="90" cy="71" r="20"/><circle cx="136" cy="71" r="20"/>
+          </g>
+          <g stroke="${bladeColor}" stroke-width="1.5" fill="none">
+            <path d="M44 54 V88 M28 71 H60 M33 60 L55 82 M55 60 L33 82"/>
+            <path d="M90 54 V88 M74 71 H106 M79 60 L101 82 M101 60 L79 82"/>
+            <path d="M136 54 V88 M120 71 H152 M125 60 L147 82 M147 60 L125 82"/>
+          </g>
+          <circle cx="44" cy="71" r="5" fill="${rimColor}"/><circle cx="90" cy="71" r="5" fill="${rimColor}"/><circle cx="136" cy="71" r="5" fill="${rimColor}"/>
+        </svg>`;
+      }
+      case "gpu-founders":
+      case "gpu-compact":
+      case "gpu-hybrid": {
+        const accent = variant === "gpu-hybrid" ? "#6a9cff" : "#38d9d0";
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="20" y="34" width="140" height="68" rx="12" fill="#172436" stroke="${accent}" stroke-width="1.8"/>
+          <path d="M42 36 L68 68 L42 100 M138 36 L112 68 L138 100" fill="none" stroke="#859bb5" stroke-width="2"/>
+          <circle cx="58" cy="68" r="21" fill="#0a1320" stroke="${accent}" stroke-width="1.8"/>
+          <circle cx="122" cy="68" r="21" fill="#0a1320" stroke="${accent}" stroke-width="1.8"/>
+          <circle cx="58" cy="68" r="7" fill="${accent}"/><circle cx="122" cy="68" r="7" fill="${accent}"/>
+          <rect x="82" y="45" width="16" height="46" rx="3" fill="#253952" stroke="#6483a6" stroke-width="1.2"/>
+          <rect x="28" y="102" width="56" height="7" rx="2" fill="#e2b444"/>
+        </svg>`;
+      }
+      case "mobo-atx":
+      case "mobo-itx":
+      case "mobo-creator":
+      case "mobo-oc":
+      case "mobo-matx": {
+        const accent = variant === "mobo-creator" ? "#f5b942" : (variant === "mobo-oc" ? "#ff5b37" : "#38d9d0");
+        const w = variant === "mobo-itx" ? 104 : 114;
+        const x = (180 - w) / 2;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="${x}" y="10" width="${w}" height="120" rx="8" fill="#111d2f" stroke="${accent}" stroke-width="1.7"/>
+          <rect x="${x + 8}" y="18" width="16" height="46" rx="3" fill="#273b56" stroke="#7d98b8" stroke-width="1.1"/>
+          <rect x="${x + 28}" y="16" width="44" height="13" rx="3" fill="#273b56" stroke="#7d98b8" stroke-width="1.1"/>
+          <rect x="${x + 34}" y="35" width="32" height="32" rx="4" fill="#1c2f47" stroke="${accent}" stroke-width="1.5"/>
+          <rect x="${x + 41}" y="42" width="18" height="18" rx="2" fill="#0d1828"/>
+          <g fill="${accent}">
+            <rect x="${x + 76}" y="28" width="5" height="44" rx="1.5"/>
+            <rect x="${x + 84}" y="28" width="5" height="44" rx="1.5"/>
+            <rect x="${x + 92}" y="28" width="5" height="44" rx="1.5"/>
+            <rect x="${x + 100}" y="28" width="5" height="44" rx="1.5"/>
+          </g>
+          <rect x="${x + 16}" y="82" width="60" height="7" rx="2" fill="#9fb6cf" stroke="${accent}" stroke-width="1"/>
+          <rect x="${x + 16}" y="96" width="52" height="10" rx="3" fill="#22354e" stroke="${accent}" stroke-width="1.1"/>
+          <rect x="${x + 76}" y="92" width="28" height="28" rx="5" fill="#1e3148" stroke="${accent}" stroke-width="1.3"/>
+        </svg>`;
+      }
+      case "ram-rgb":
+      case "ram-lowprofile":
+      case "ram-silver":
+      case "ram-white":
+      case "ram-ecc": {
+        const body = variant === "ram-white" ? "#e3edf7" : (variant === "ram-silver" ? "#9cb0c4" : (variant === "ram-ecc" ? "#153d2e" : "#18273c"));
+        const glow = variant === "ram-rgb" ? "#d85cff" : (variant === "ram-lowprofile" ? "#5a718c" : "#38d9d0");
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <g transform="translate(22, 18) rotate(-8 68 52)">
+            <rect x="8" y="14" width="122" height="32" rx="5" fill="${body}" stroke="${glow}" stroke-width="1.5"/>
+            <rect x="8" y="14" width="122" height="7" rx="3" fill="${glow}"/>
+            <rect x="16" y="46" width="106" height="6" rx="1" fill="#e5b84b"/>
+            <rect x="8" y="62" width="122" height="32" rx="5" fill="${body}" stroke="#38d9d0" stroke-width="1.5"/>
+            <rect x="8" y="62" width="122" height="7" rx="3" fill="#38d9d0"/>
+            <rect x="16" y="94" width="106" height="6" rx="1" fill="#e5b84b"/>
+          </g>
+        </svg>`;
+      }
+      case "ssd-heatsink":
+      case "ssd-nvme":
+      case "ssd-sata":
+      case "ssd-portable":
+      case "ssd-aic": {
+        if (variant === "ssd-sata" || variant === "ssd-portable") {
+          const accent = variant === "ssd-portable" ? "#4fa8ff" : "#38d9d0";
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+            <rect x="34" y="22" width="112" height="96" rx="12" fill="#152438" stroke="${accent}" stroke-width="1.8"/>
+            <rect x="46" y="34" width="88" height="72" rx="7" fill="#0d1828" stroke="#3d5673" stroke-width="1.2"/>
+            <path d="M58 58 H122 M58 72 H108" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="120" cy="92" r="4" fill="${accent}"/>
+          </svg>`;
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <g transform="rotate(-14 90 70)">
+            <rect x="20" y="48" width="140" height="44" rx="5" fill="#122235" stroke="#38d9d0" stroke-width="1.7"/>
+            <rect x="14" y="55" width="10" height="30" rx="2" fill="#e5b84b"/>
+            <rect x="34" y="56" width="24" height="28" rx="3" fill="#23374f" stroke="#4fa8ff" stroke-width="1.2"/>
+            <rect x="66" y="56" width="38" height="28" rx="3" fill="#1b2d42" stroke="#38d9d0" stroke-width="1.2"/>
+            <rect x="112" y="56" width="38" height="28" rx="3" fill="#1b2d42" stroke="#38d9d0" stroke-width="1.2"/>
+          </g>
+        </svg>`;
+      }
+      case "gear-keyboard":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="14" y="38" width="152" height="66" rx="10" fill="#142338" stroke="#38d9d0" stroke-width="1.8"/>
+          <g fill="#253b57" stroke="#6a9cff" stroke-width="0.9">
+            <rect x="24" y="48" width="14" height="10" rx="2"/><rect x="42" y="48" width="14" height="10" rx="2"/><rect x="60" y="48" width="14" height="10" rx="2"/><rect x="78" y="48" width="14" height="10" rx="2"/><rect x="96" y="48" width="14" height="10" rx="2"/><rect x="114" y="48" width="14" height="10" rx="2"/>
+            <rect x="24" y="64" width="18" height="10" rx="2"/><rect x="46" y="64" width="14" height="10" rx="2"/><rect x="64" y="64" width="14" height="10" rx="2"/><rect x="82" y="64" width="14" height="10" rx="2"/><rect x="100" y="64" width="14" height="10" rx="2"/><rect x="118" y="64" width="16" height="10" rx="2"/>
+            <rect x="24" y="80" width="22" height="10" rx="2"/><rect x="50" y="80" width="56" height="10" rx="2" fill="#38d9d0"/><rect x="110" y="80" width="24" height="10" rx="2"/>
+          </g>
+          <circle cx="148" cy="54" r="8" fill="#ff7a45" stroke="#ffffff" stroke-width="1.2"/>
+        </svg>`;
+      case "gear-mouse":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="58" y="16" width="64" height="108" rx="32" fill="#152438" stroke="#38d9d0" stroke-width="2"/>
+          <path d="M58 56 H122 M90 16 V56" stroke="#4f6c8e" stroke-width="1.6"/>
+          <rect x="85" y="29" width="10" height="18" rx="5" fill="#ff7a45"/>
+          <path d="M74 88 Q90 98 106 88" fill="none" stroke="#38d9d0" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
+      case "gear-headset":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <path d="M40 76 C40 36 140 36 140 76" fill="none" stroke="#6a9cff" stroke-width="7" stroke-linecap="round"/>
+          <rect x="28" y="66" width="24" height="44" rx="10" fill="#182a42" stroke="#38d9d0" stroke-width="2"/>
+          <rect x="128" y="66" width="24" height="44" rx="10" fill="#182a42" stroke="#38d9d0" stroke-width="2"/>
+          <path d="M42 104 Q60 120 82 116" fill="none" stroke="#ff7a45" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      case "gear-monitor":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="20" y="22" width="140" height="78" rx="8" fill="#0d1828" stroke="#38d9d0" stroke-width="2"/>
+          <path d="M28 74 Q90 48 152 74" fill="none" stroke="#6a9cff" stroke-width="3"/>
+          <rect x="82" y="100" width="16" height="18" fill="#2c4463"/>
+          <rect x="58" y="116" width="64" height="7" rx="3.5" fill="#38d9d0"/>
+        </svg>`;
+      case "gear-controller":
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <path d="M44 46 H136 C152 46 160 88 144 104 C134 114 122 96 112 90 H68 C58 96 46 114 36 104 C20 88 28 46 44 46 Z" fill="#16273d" stroke="#6a9cff" stroke-width="2"/>
+          <circle cx="60" cy="68" r="10" fill="#0c1726" stroke="#38d9d0" stroke-width="1.8"/>
+          <circle cx="116" cy="78" r="9" fill="#0c1726" stroke="#38d9d0" stroke-width="1.8"/>
+          <circle cx="122" cy="58" r="3.5" fill="#ff7a45"/><circle cx="132" cy="66" r="3.5" fill="#38d9d0"/>
+        </svg>`;
+      default:
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+          <rect x="46" y="16" width="88" height="108" rx="12" fill="#15263d" stroke="#38d9d0" stroke-width="2"/>
+          <circle cx="90" cy="52" r="19" fill="#0b1524" stroke="#38d9d0" stroke-width="2"/>
+          <circle cx="90" cy="94" r="14" fill="#0b1524" stroke="#6a9cff" stroke-width="2"/>
+          <rect x="54" y="24" width="8" height="92" rx="4" fill="#38d9d0"/>
+        </svg>`;
+    }
   }
-  return `${baseName}-${String(counter).padStart(3, '0')}`;
-};
 
-const formatPrice = (price, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(price);
-
-const sanitizeInput = (str) => str ? String(str).trim().replace(/[<>]/g, '') : '';
-
-const escapeHtml = (str) => {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-};
-
-/**
- * API call with authentication support
- */
-const apiCall = async (endpoint, method = 'GET', body = null) => {
-  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
-  
-  const sessionId = document.cookie?.split(';').find(c => c.trim().startsWith(CONFIG.SESSION_COOKIE_NAME))?.split('=')[1]?.trim();
-  if (sessionId) headers['Authorization'] = `Bearer ${sessionId}`;
-
-  const url = `${CONFIG.API_BASE}${endpoint}`;
-  let response;
-
-  try {
-    response = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : null });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'API Error' }));
-      throw new Error(errorData.message || `HTTP ${response.status}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error(`API call to ${endpoint} failed:`, error);
-    if (method !== 'GET') throw error;
-    return null;
+  function createHardwareSvgNode(variant) {
+    svgUidCounter += 1;
+    const markup = svgMarkupForVariant(variant, svgUidCounter);
+    const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
+    return document.importNode(parsed.documentElement, true);
   }
-};
 
-/**
- * Get products from JSON file or API
- */
-const getProducts = async () => {
-  const productsJson = await fetch('products.json').then(r => r.json());
-  return productsJson.products || [];
-};
+  document.querySelectorAll(".art-visual-slot[data-visual]").forEach((slot) => {
+    const visualKey = slot.dataset.visual;
+    const variant = CATEGORY_DEFAULT_VARIANT[visualKey] || "build-tower";
+    slot.replaceChildren(createHardwareSvgNode(variant));
+  });
 
-/**
- * Dynamically render product cards from the catalog
- */
-function renderProductCards() {
-  const grid = document.getElementById('products-grid');
-  if (!grid) return;
+  function applyProductData(products) {
+    productCards.forEach((card, index) => {
+      const product = products[index];
+      if (!product) return;
 
-  grid.innerHTML = '';
+      card.dataset.productId = product.productId;
+      card.dataset.price = String(product.price);
+      card.dataset.currency = product.currency;
+      card.dataset.popularity = String(product.popularity);
 
-  storefrontState.products.forEach(product => {
-    const card = document.createElement('article');
-    card.className = 'product-card';
-    card.setAttribute('data-portal-category', product.category);
-
-    const popularityBadge = product.popularity ? 
-      `<span class="popularity-badge">⭐ ${product.popularity}</span>` : '';
-
-    const svgMarkup = SVG_MARKUP_VARIANTS[product.variant] || SVG_MARKUP_VARIANTS[DEFAULT_VARIANT];
-
-    card.innerHTML = `
-      <button class="quick-view-btn" aria-label="Quick view" title="Quick view">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M1 12s4-8 11-8 12 8 12 8-4 8-12 8-12-8-12-8z"/><circle cx="12" cy="12" r="3"/>
-        </svg>
-      </button>
-      ${popularityBadge}
-      <div class="card-variant-svg">
-        <svg viewBox="0 0 100 60">${svgMarkup}</svg>
-      </div>
-      <div class="product-card-header">
-        <div>
-          <h3 class="product-name">${escapeHtml(product.name)}</h3>
-          <span class="product-category">${escapeHtml(product.category).replace('-', ' ')}</span>
-        </div>
-      </div>
-      ${popularityBadge}
-      <div class="product-price">
-        <span>${formatPrice(product.price, product.currency)}</span>
-      </div>
-      <button class="btn-card" data-product-id="${product.id}" aria-label="Add to cart">
-        Add to Cart
-      </button>
-    `;
-
-    const addToCartBtn = card.querySelector('.btn-card');
-    if (addToCartBtn) {
-      addToCartBtn.addEventListener('click', () => addToCart(product));
-    }
-
-    const quickViewBtn = card.querySelector('.quick-view-btn');
-    if (quickViewBtn) {
-      quickViewBtn.addEventListener('click', () => openQuickView(product));
-    }
-
-    card.addEventListener('click', (e) => {
-      if (!e.target.closest('.btn-card') && !e.target.closest('.quick-view-btn')) {
-        launchPortal(product);
+      const name = card.querySelector("h3");
+      const detail = card.querySelector(".product-detail");
+      const price = card.querySelector(".price-pending");
+      const addButton = card.querySelector(".btn-card");
+      if (name) name.textContent = product.name;
+      if (detail) detail.textContent = product.description;
+      if (price) {
+        price.className = "product-price";
+        price.textContent = formatCurrency(product.price, product.currency);
+      }
+      if (addButton) {
+        addButton.disabled = false;
+        addButton.setAttribute("aria-label", `Add ${product.name} to cart`);
       }
     });
-
-    grid.appendChild(card);
-  });
-}
-
-/**
- * Apply search and sort filters
- */
-function applyFilters() {
-  const filtered = storefrontState.products.filter(product => {
-    const matchesSearch = !storefrontState.searchQuery || 
-      product.name.toLowerCase().includes(storefrontState.searchQuery.toLowerCase());
-    const matchesCategory = !storefrontState.categoryFilter || 
-      product.category === storefrontState.categoryFilter;
-    return matchesSearch && matchesCategory;
-  });
-
-  const sortOptions = {
-    'featured': (p) => p.popularity || 0,
-    'price-low': (p) => p.price,
-    'price-high': (p) => -p.price,
-    'popularity': (p) => p.popularity || 0
-  };
-
-  const sorted = [...filtered].sort((a, b) => 
-    sortOptions[storefrontState.sortOption](b) - sortOptions[storefrontState.sortOption](a)
-  );
-
-  renderProductCards();
-}
-
-/**
- * Add item to cart
- */
-async function addToCart(product) {
-  if (product.currency !== 'USD') {
-    showStatus(`${product.name} is priced in ${product.currency}. Current checkout supports USD only.`, 'warning');
-    return;
   }
 
-  const existingItem = storefrontState.cart.find(item => item.id === product.id);
-  
-  if (existingItem) {
-    existingItem.quantity += 1;
-  } else {
-    storefrontState.cart.push({ ...product, quantity: 1 });
-  }
-
-  updateCartCount();
-  renderCartItems();
-  showStatus(`${product.name} added to cart!`, 'success');
-}
-
-/**
- * Remove item from cart
- */
-async function removeFromCart(productId) {
-  const index = storefrontState.cart.findIndex(item => item.id === productId);
-  if (index > -1) {
-    storefrontState.cart.splice(index, 1);
-    updateCartCount();
-    renderCartItems();
-  }
-}
-
-/**
- * Update cart item quantity
- */
-async function updateCartItemQuantity(productId, change) {
-  const item = storefrontState.cart.find(item => item.id === productId);
-  if (!item) return;
-
-  const newQuantity = item.quantity + change;
-  if (newQuantity <= 0) {
-    removeFromCart(productId);
-  } else {
-    item.quantity = newQuantity;
-    renderCartItems();
-  }
-}
-
-function updateCartCount() {
-  const countEl = document.querySelector('.cart-count');
-  if (countEl) {
-    const total = storefrontState.cart.reduce((sum, item) => sum + item.quantity, 0);
-    countEl.textContent = total;
-    countEl.style.display = total > 0 ? 'block' : 'none';
-  }
-}
-
-function renderCartItems() {
-  const container = document.querySelector('.cart-items');
-  if (!container) return;
-
-  if (storefrontState.cart.length === 0) {
-    container.innerHTML = '<p style="text-align: center; padding: 2rem; color: var(--text-secondary);">Your cart is empty.</p>';
-    return;
-  }
-
-  container.innerHTML = storefrontState.cart.map(item => `
-    <div class="cart-item" data-product-id="${item.id}">
-      <div class="cart-item-svg">
-        <svg viewBox="0 0 100 60">${SVG_MARKUP_VARIANTS[item.variant] || SVG_MARKUP_VARIANTS[DEFAULT_VARIANT]}</svg>
-      </div>
-      <div class="cart-item-info">
-        <div class="cart-item-name">${escapeHtml(item.name)}</div>
-        <div class="cart-item-price">${formatPrice(item.price, item.currency)}</div>
-        <div class="cart-item-quantity-controls">
-          <button class="qty-btn" data-product-id="${item.id}" data-action="decrease">−</button>
-          <span>${item.quantity}</span>
-          <button class="qty-btn" data-product-id="${item.id}" data-action="increase">+</button>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  document.querySelectorAll('.cart-item-quantity-controls .qty-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const action = e.target.dataset.action;
-      const productId = e.target.closest('.cart-item').dataset.productId;
-      updateCartItemQuantity(productId, action === 'increase' ? 1 : -1);
-    });
-  });
-
-  document.querySelectorAll('.remove-item-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const productId = e.target.closest('.cart-item').dataset.productId;
-      removeFromCart(productId);
-    });
-  });
-}
-
-function calculateCartTotal() {
-  const total = storefrontState.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  document.getElementById('cart-total-price').textContent = formatPrice(total);
-}
-
-/**
- * Open cart panel
- */
-function toggleCartPanel() {
-  const panel = document.querySelector('.cart-panel');
-  if (panel) {
-    panel.classList.toggle('open');
-  } else {
-    createCartPanel();
-    const btn = document.querySelector('.cart-btn');
-    if (btn) btn.click();
-  }
-}
-
-function createCartPanel() {
-  const panel = document.createElement('div');
-  panel.className = 'cart-panel';
-  panel.innerHTML = `
-    <div class="cart-header">
-      <h2>Your Cart</h2>
-      <button class="close-cart-btn">&times;</button>
-    </div>
-    <div class="cart-items"></div>
-    <div class="cart-footer">
-      <div class="cart-total">
-        <span>Total:</span>
-        <span id="cart-total-price">$0.00</span>
-      </div>
-      <button class="btn-primary" style="width: 100%;">Checkout (Coming Soon)</button>
-    </div>
-  `;
-
-  document.body.appendChild(panel);
-
-  const closeBtn = panel.querySelector('.close-cart-btn');
-  closeBtn.addEventListener('click', () => panel.classList.remove('open'));
-
-  renderCartItems();
-}
-
-/**
- * Open quick view modal
- */
-function openQuickView(product) {
-  const modal = document.getElementById('quick-view-modal');
-  const content = document.getElementById('quick-view-content');
-
-  if (!modal || !content) return;
-
-  const svgMarkup = SVG_MARKUP_VARIANTS[product.variant] || SVG_MARKUP_VARIANTS[DEFAULT_VARIANT];
-
-  content.innerHTML = `
-    <div class="quick-view-image">
-      <svg viewBox="0 0 100 60">${svgMarkup}</svg>
-    </div>
-    <div class="quick-view-details">
-      <h2 class="quick-view-title">${escapeHtml(product.name)}</h2>
-      ${product.category ? `<span style="color: var(--text-secondary); text-transform: uppercase;">${escapeHtml(product.category).replace('-', ' ')}</span>` : ''}
-      <div class="quick-view-price">${formatPrice(product.price, product.currency)}</div>
-      <p class="quick-view-description">${escapeHtml(product.description || 'No description available.')}</p>
-      ${product.popularity ? `<span style="color: var(--accent);">⭐ Popularity: ${product.popularity}</span>` : ''}
-      <button class="portal-button" data-category="${product.category}" data-product-id="${product.id}">
-        Launch to Portal
-      </button>
-      <button class="btn-primary" onclick="addToCart(${JSON.stringify(product).replace(/"/g, '&quot;')})">Add to Cart</button>
-    </div>
-  `;
-
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
-
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      closeModal();
-    }
-  });
-}
-
-function closeModal() {
-  const modal = document.getElementById('quick-view-modal');
-  const content = document.getElementById('quick-view-content');
-  if (modal && content) {
-    modal.classList.remove('open');
-    content.innerHTML = '';
-  }
-  document.body.style.overflow = '';
-}
-
-/**
- * Launch portal to product category
- */
-function launchPortal(product) {
-  const button = document.createElement('button');
-  button.className = 'portal-button';
-  button.textContent = `Enter ${escapeHtml(product.name)}`;
-  button.onclick = () => {
-    console.log(`Launching portal to ${product.category} dimension...`);
-    showStatus(`Launching to ${escapeHtml(product.name)} portal...`, 'success');
-    closeModal();
-  };
-
-  const existingButton = document.querySelector('.portal-button');
-  if (existingButton) {
-    existingButton.replaceWith(button);
-  } else {
-    document.body.appendChild(button);
-  }
-}
-
-/**
- * Show status message banner
- */
-function showStatus(message, type = 'success') {
-  const banner = document.getElementById('status-banner');
-  if (banner) {
-    banner.textContent = message;
-    banner.className = `status-banner ${type}`;
-    banner.style.display = 'block';
-
-    setTimeout(() => {
-      banner.style.display = 'none';
-    }, 5000);
-  }
-}
-
-// ============== Initialization ==============
-
-/**
- * Initialize storefront
- */
-async function initStorefront() {
-  try {
-    // Load initial products from JSON file
-    const products = await getProducts();
-    storefrontState.products = products;
-    
-    renderProductCards();
-    updateCartCount();
-    
-    // Event listeners
-    const searchInput = document.getElementById('search-input');
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        storefrontState.searchQuery = e.target.value;
-        applyFilters();
-      });
-    }
-
-    const sortSelect = document.getElementById('sort-select');
-    if (sortSelect) {
-      sortSelect.addEventListener('change', (e) => {
-        storefrontState.sortOption = e.target.value;
-        applyFilters();
-      });
-    }
-
-    // Category filter buttons
-    const categoryButtons = document.querySelectorAll('.category-filter button');
-    categoryButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        categoryButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        storefrontState.categoryFilter = btn.dataset.category || '';
-        applyFilters();
-      });
-    });
-
-    // Cart toggle
-    const cartBtn = document.querySelector('.cart-btn');
-    if (cartBtn) {
-      cartBtn.addEventListener('click', toggleCartPanel);
-    }
-
-  } catch (error) {
-    console.error('Failed to initialize storefront:', error);
-    showStatus('Failed to load products. Please try again later.', 'error');
-  }
-}
-
-// ============== Admin Dashboard ==============
-
-const ADMIN_STORAGE_KEY = 'richi-admin-products';
-const PRODUCT_CATEGORIES = ['processors', 'graphics-cards', 'motherboards', 'memory', 'storage', 'gear', 'build'];
-const PRODUCT_CURRENCIES = ['USD', 'EUR', 'GBP'];
-
-function renderAdminLogin() {
-  const container = document.getElementById('admin-app');
-  container.innerHTML = `
-    <main class="admin-login-container">
-      <section class="admin-login-box" aria-labelledby="admin-login-title">
-        <h1 class="admin-login-title" id="admin-login-title">Richi Admin Portal</h1>
-        <p class="admin-notice">Local demo dashboard. This password is not secure authentication; do not expose this page publicly.</p>
-        <form class="admin-login-form" id="admin-login-form">
-          <label class="admin-label" for="admin-password">Owner password</label>
-          <input class="admin-input" type="password" id="admin-password" autocomplete="current-password" required>
-          <button class="btn-primary" type="submit">Sign in</button>
-          <p id="admin-login-error" class="admin-error" role="alert"></p>
-        </form>
-      </section>
-    </main>
-  `;
-
-  container.querySelector('#admin-login-form').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const password = container.querySelector('#admin-password').value;
-    if (password !== CONFIG.OWNER_PASSWORD) {
-      container.querySelector('#admin-login-error').textContent = 'Incorrect password. Please try again.';
-      return;
-    }
-
-    adminState.isAuthenticated = true;
+  async function loadProductData() {
     try {
-      const savedProducts = localStorage.getItem(ADMIN_STORAGE_KEY);
-      if (savedProducts !== null) {
-        const parsedProducts = JSON.parse(savedProducts);
-        if (!Array.isArray(parsedProducts)) throw new Error('Saved product data must be an array.');
-        storefrontState.products = parsedProducts;
-      } else {
-        storefrontState.products = await getProducts();
-      }
-      renderAdminDashboard();
+      const response = await fetch("products.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Catalog request failed with status ${response.status}.`);
+      const products = await response.json();
+      if (!Array.isArray(products)) throw new Error("Catalog data must be an array.");
+      applyProductData(products);
+      updateCatalogControls();
+      filterProducts();
     } catch (error) {
-      adminState.isAuthenticated = false;
-      console.error('Could not load admin product data:', error);
-      container.querySelector('#admin-login-error').textContent =
-        'Could not load products. Serve this folder over HTTP and check products.json.';
+      console.error("Richi could not load the product catalog.", error);
     }
-  });
-}
-
-function renderAdminDashboard() {
-  const container = document.getElementById('admin-app');
-  if (!container || !adminState.isAuthenticated) return;
-
-  container.innerHTML = `
-    <div class="admin-dashboard-layout">
-      <header class="admin-header">
-        <h1 class="admin-title">Richi Admin Dashboard</h1>
-        <button class="btn-secondary" id="admin-sign-out" type="button">Sign out</button>
-      </header>
-      <main class="admin-content">
-        <p class="admin-notice">Demo mode: changes are saved in this browser only. Export the catalog to download a backup; no server or product-file write access is configured.</p>
-        <section class="product-form-section">
-          <h2 class="product-form-title">Add product</h2>
-          <form class="form-grid" id="admin-product-form">
-            <div class="form-group"><label for="new-product-name">Product name</label><input id="new-product-name" name="name" required></div>
-            <div class="form-group"><label for="new-product-category">Category</label><select id="new-product-category" name="category" required>${PRODUCT_CATEGORIES.map(category => `<option value="${category}">${category.replace('-', ' ')}</option>`).join('')}</select></div>
-            <div class="form-group"><label for="new-product-description">Description</label><input id="new-product-description" name="description"></div>
-            <div class="form-group"><label for="new-product-variant">Visual variant</label><select id="new-product-variant" name="variant">${Object.keys(SVG_MARKUP_VARIANTS).map(variant => `<option value="${variant}">${VARIANT_DISPLAY_NAMES[variant]}</option>`).join('')}</select></div>
-            <div class="form-group"><label for="new-product-price">Price</label><input id="new-product-price" name="price" type="number" min="0.01" step="0.01" required></div>
-            <div class="form-group"><label for="new-product-currency">Currency</label><select id="new-product-currency" name="currency">${PRODUCT_CURRENCIES.map(currency => `<option value="${currency}">${currency}</option>`).join('')}</select></div>
-            <div class="form-group"><label for="new-product-popularity">Popularity (0–100)</label><input id="new-product-popularity" name="popularity" type="number" min="0" max="100"></div>
-            <div class="form-group"><button class="btn-primary" type="submit">Add product</button></div>
-          </form>
-        </section>
-        <section class="product-list-section">
-          <div class="section-header"><h2>Product catalog</h2><input class="product-search" id="admin-product-search" type="search" placeholder="Search products" aria-label="Search products"></div>
-          <div class="product-list" id="admin-product-list"></div>
-          <div class="admin-actions"><button class="btn-secondary" id="admin-export" type="button">Export products.json</button></div>
-        </section>
-      </main>
-    </div>
-  `;
-
-  container.querySelector('#admin-sign-out').addEventListener('click', () => {
-    adminState.isAuthenticated = false;
-    renderAdminLogin();
-  });
-  container.querySelector('#admin-product-form').addEventListener('submit', handleAdminProductSubmit);
-  container.querySelector('#admin-product-search').addEventListener('input', (event) => {
-    renderAdminProductList(event.target.value);
-  });
-  container.querySelector('#admin-product-list').addEventListener('click', handleAdminProductAction);
-  container.querySelector('#admin-export').addEventListener('click', exportProducts);
-  renderAdminProductList();
-}
-
-function renderAdminProductList(searchQuery = '') {
-  const container = document.getElementById('admin-product-list');
-  if (!container) return;
-
-  const query = searchQuery.trim().toLowerCase();
-  const products = storefrontState.products.filter(product =>
-    !query || product.name.toLowerCase().includes(query) || product.category.toLowerCase().includes(query)
-  );
-  container.innerHTML = products.length ? products.map(product => `
-    <article class="product-item">
-      <div class="product-item-thumbnail">${SVG_MARKUP_VARIANTS[product.variant] || SVG_MARKUP_VARIANTS[DEFAULT_VARIANT]}</div>
-      <div class="product-item-info">
-        <h3>${escapeHtml(product.name)}</h3>
-        <span class="product-item-category">${escapeHtml(product.category.replace('-', ' '))}</span>
-        <span class="admin-product-id">${escapeHtml(product.id)}</span>
-      </div>
-      <div class="product-item-actions">
-        <label class="sr-only" for="price-${escapeHtml(product.id)}">Price for ${escapeHtml(product.name)}</label>
-        <input class="price-edit-input" id="price-${escapeHtml(product.id)}" type="number" min="0.01" step="0.01" value="${Number(product.price)}" data-action="price">
-        <button class="price-edit-save-btn" type="button" data-action="save" data-product-id="${escapeHtml(product.id)}">Save price</button>
-        <button class="btn-danger btn-sm" type="button" data-action="delete" data-product-id="${escapeHtml(product.id)}">Delete</button>
-      </div>
-    </article>
-  `).join('') : '<p>No products match your search.</p>';
-}
-
-function handleAdminProductSubmit(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const formData = new FormData(form);
-  const price = Number(formData.get('price'));
-  const popularityValue = formData.get('popularity');
-  const popularity = popularityValue === '' ? 0 : Number(popularityValue);
-  const name = sanitizeInput(formData.get('name'));
-
-  if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(popularity) || popularity < 0 || popularity > 100) {
-    showStatus('Enter a product name, a price greater than zero, and popularity from 0 to 100.', 'error');
-    return;
   }
 
-  const prefix = String(formData.get('category')).toUpperCase().replace(/-/g, '');
-  const existingIds = storefrontState.products.map(product => product.id);
-  let suffix = 1;
-  while (existingIds.includes(`${prefix}-${String(suffix).padStart(3, '0')}`)) suffix++;
-  storefrontState.products.push({
-    id: `${prefix}-${String(suffix).padStart(3, '0')}`,
-    name,
-    category: String(formData.get('category')),
-    description: sanitizeInput(formData.get('description')),
-    variant: String(formData.get('variant')),
-    price,
-    currency: String(formData.get('currency')),
-    popularity
-  });
-
-  if (persistAdminProducts()) {
-    form.reset();
-    renderAdminProductList(document.getElementById('admin-product-search').value);
-    showStatus('Product added and saved in this browser.', 'success');
+  function hasVerifiedPrice(card) {
+    const price = Number(card.dataset.price);
+    return card.dataset.price !== undefined && Number.isFinite(price) && price > 0;
   }
-}
 
-function handleAdminProductAction(event) {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-  const productId = button.dataset.productId;
+  function hasVerifiedPopularity(card) {
+    const popularity = Number(card.dataset.popularity);
+    return card.dataset.popularity !== undefined && Number.isFinite(popularity);
+  }
 
-  if (button.dataset.action === 'delete') {
-    if (!confirm('Delete this product?')) return;
-    storefrontState.products = storefrontState.products.filter(product => product.id !== productId);
-    if (persistAdminProducts()) {
-      renderAdminProductList(document.getElementById('admin-product-search').value);
-      showStatus('Product deleted.', 'success');
+  function updateCatalogControls() {
+    productCards.forEach((card) => {
+      const addButton = card.querySelector(".btn-card");
+      const hasCartDetails = Boolean(card.dataset.productId && card.dataset.currency && hasVerifiedPrice(card));
+      if (addButton) addButton.disabled = !hasCartDetails;
+    });
+
+    if (!sortSelect) return;
+    const hasPrices = productCards.some(hasVerifiedPrice);
+    const hasPopularity = productCards.some(hasVerifiedPopularity);
+    const priceLowOption = sortSelect.querySelector('option[value="price-low"]');
+    const priceHighOption = sortSelect.querySelector('option[value="price-high"]');
+    const popularityOption = sortSelect.querySelector('option[value="popularity"]');
+    if (priceLowOption) priceLowOption.disabled = !hasPrices;
+    if (priceHighOption) priceHighOption.disabled = !hasPrices;
+    if (popularityOption) popularityOption.disabled = !hasPopularity;
+  }
+
+  updateCatalogControls();
+
+  function readTheme() {
+    try {
+      const savedTheme = window.localStorage.getItem("richi-theme");
+      return savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+    } catch (error) {
+      console.warn("Richi could not read the saved theme preference.", error);
+      return "dark";
     }
-    return;
   }
 
-  if (button.dataset.action === 'save') {
-    const item = button.closest('.product-item');
-    const price = Number(item.querySelector('[data-action="price"]').value);
-    if (!Number.isFinite(price) || price <= 0) {
-      showStatus('Price must be greater than zero.', 'error');
+  function applyTheme(theme) {
+    const isLight = theme === "light";
+    body.classList.toggle("light", isLight);
+
+    if (themeToggle) {
+      const nextTheme = isLight ? "dark" : "light";
+      themeToggle.setAttribute("aria-label", `Switch to ${nextTheme} theme`);
+      themeToggle.title = `Switch to ${nextTheme} theme`;
+    }
+  }
+
+  applyTheme(readTheme());
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const nextTheme = body.classList.contains("light") ? "dark" : "light";
+      applyTheme(nextTheme);
+
+      try {
+        window.localStorage.setItem("richi-theme", nextTheme);
+      } catch (error) {
+        console.warn("Richi could not save the theme preference.", error);
+      }
+    });
+  }
+
+  if (announcementClose && announcement) {
+    announcementClose.addEventListener("click", () => {
+      announcement.hidden = true;
+    });
+  }
+
+  function setMobileMenuOpen(isOpen) {
+    if (!mobileMenuButton || !mobileNav) return;
+
+    mobileNav.hidden = !isOpen;
+    mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
+    mobileMenuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+
+    if (isOpen) {
+      const firstLink = mobileNav.querySelector("a");
+      if (firstLink) firstLink.focus();
+    } else {
+      mobileMenuButton.focus();
+    }
+  }
+
+  if (mobileMenuButton && mobileNav) {
+    mobileMenuButton.addEventListener("click", () => {
+      const isOpen = mobileMenuButton.getAttribute("aria-expanded") !== "true";
+      setMobileMenuOpen(isOpen);
+    });
+
+    mobileNav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) setMobileMenuOpen(false);
+    });
+  }
+
+  function categoryForCard(card) {
+    const category = card.querySelector(".product-category");
+    if (!category) return "all";
+
+    const value = category.textContent.trim().toLowerCase();
+    if (value === "pc components") return "all";
+    return value.replace(/\s+/g, "-");
+  }
+
+  function filterProducts() {
+    const query = searchInput ? searchInput.value.trim().toLocaleLowerCase() : "";
+    let visibleCount = 0;
+
+    if (activeDimension && dimensionRealm && dimensionGallery) {
+      const dimCards = Array.from(dimensionGallery.querySelectorAll(".dimension-card"));
+      dimCards.forEach((card) => {
+        const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+        card.hidden = !matchesSearch;
+        if (matchesSearch) visibleCount += 1;
+      });
+
+      if (noResults) noResults.hidden = visibleCount > 0;
+      if (resultsStatus) {
+        const config = DIMENSION_CONFIG[activeDimension];
+        const label = visibleCount === 1 ? "component visual" : "component visuals";
+        resultsStatus.textContent = `${config ? config.title : "Component dimension"} — ${visibleCount} ${label} shown`;
+      }
       return;
     }
-    const product = storefrontState.products.find(entry => entry.id === productId);
-    if (!product) {
-      showStatus('That product is no longer in the catalog.', 'error');
+
+    productCards.forEach((card) => {
+      const matchesCategory = selectedCategory === "all" || categoryForCard(card) === selectedCategory;
+      const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+      const isVisible = matchesCategory && matchesSearch;
+
+      card.hidden = !isVisible;
+      if (isVisible) visibleCount += 1;
+    });
+
+    if (noResults) noResults.hidden = visibleCount > 0;
+    if (resultsStatus) {
+      const itemLabel = visibleCount === 1 ? "catalog item" : "catalog items";
+      resultsStatus.textContent = `${visibleCount} ${itemLabel} shown`;
+    }
+  }
+
+  function clearPortalTimers() {
+    portalTimers.forEach((timerId) => window.clearTimeout(timerId));
+    portalTimers = [];
+  }
+
+  function closePortalOverlay() {
+    if (!dimensionPortal) return;
+    clearPortalTimers();
+    dimensionPortal.classList.remove("is-active");
+    dimensionPortal.hidden = true;
+    dimensionPortal.setAttribute("aria-hidden", "true");
+    if (portalSuctionStage) portalSuctionStage.replaceChildren();
+  }
+
+  function renderDimensionRealm(category) {
+    const config = DIMENSION_CONFIG[category];
+    if (!config || !dimensionRealm || !dimensionGallery) return;
+
+    activeDimension = category;
+    dimensionRealm.dataset.dimension = category;
+    if (dimensionTitle) dimensionTitle.textContent = config.title;
+    if (dimensionSubtitle) dimensionSubtitle.textContent = config.subtitle;
+
+    if (dimensionBackdropField) {
+      dimensionBackdropField.replaceChildren();
+      const floatPositions = [
+        { x: "8%", y: "18%", size: "96px", rot: "-18deg", alpha: "0.14", dur: "12s", delay: "0s" },
+        { x: "22%", y: "74%", size: "112px", rot: "22deg", alpha: "0.12", dur: "15s", delay: "-3s" },
+        { x: "38%", y: "14%", size: "78px", rot: "12deg", alpha: "0.11", dur: "11s", delay: "-5s" },
+        { x: "55%", y: "82%", size: "124px", rot: "-24deg", alpha: "0.13", dur: "16s", delay: "-2s" },
+        { x: "72%", y: "20%", size: "102px", rot: "28deg", alpha: "0.14", dur: "13s", delay: "-6s" },
+        { x: "90%", y: "42%", size: "118px", rot: "-14deg", alpha: "0.12", dur: "14s", delay: "-4s" },
+        { x: "84%", y: "80%", size: "88px", rot: "16deg", alpha: "0.12", dur: "12s", delay: "-1s" },
+        { x: "12%", y: "48%", size: "80px", rot: "30deg", alpha: "0.10", dur: "15s", delay: "-7s" }
+      ];
+
+      floatPositions.forEach((pos, idx) => {
+        const floater = document.createElement("div");
+        floater.className = "realm-float-item";
+        floater.style.setProperty("--x", pos.x);
+        floater.style.setProperty("--y", pos.y);
+        floater.style.setProperty("--size", pos.size);
+        floater.style.setProperty("--rot", pos.rot);
+        floater.style.setProperty("--alpha", pos.alpha);
+        floater.style.setProperty("--dur", pos.dur);
+        floater.style.setProperty("--delay", pos.delay);
+        const item = config.items[idx % config.items.length];
+        floater.appendChild(createHardwareSvgNode(item.variant));
+        dimensionBackdropField.appendChild(floater);
+      });
+    }
+
+    dimensionGallery.replaceChildren();
+    config.items.forEach((item, index) => {
+      const card = document.createElement("article");
+      card.className = "dimension-card";
+      card.dataset.brand = item.brand;
+      card.style.setProperty("--card-index", String(index));
+
+      const visual = document.createElement("div");
+      visual.className = "dimension-card-visual";
+      const brandPill = document.createElement("span");
+      brandPill.className = "dimension-brand-pill";
+      brandPill.textContent = item.brandLabel;
+      visual.append(brandPill, createHardwareSvgNode(item.variant));
+
+      const cardBody = document.createElement("div");
+      cardBody.className = "dimension-card-body";
+      const heading = document.createElement("h4");
+      heading.textContent = item.name;
+      const meta = document.createElement("p");
+      meta.className = "dimension-card-meta";
+      meta.textContent = item.meta;
+
+      const inspectBtn = document.createElement("button");
+      inspectBtn.type = "button";
+      inspectBtn.className = "dimension-inspect-btn";
+      inspectBtn.textContent = "Inspect component";
+      inspectBtn.addEventListener("click", () => {
+        openQuickViewWithVisual(item.name, config.title, item.variant, item.meta);
+      });
+
+      cardBody.append(heading, meta, inspectBtn);
+      card.append(visual, cardBody);
+      dimensionGallery.appendChild(card);
+    });
+
+    if (productsGrid) productsGrid.hidden = true;
+    dimensionRealm.hidden = false;
+    dimensionRealm.classList.remove("is-arriving");
+    void dimensionRealm.offsetWidth;
+    dimensionRealm.classList.add("is-arriving");
+    filterProducts();
+  }
+
+  function exitDimensionRealm() {
+    closePortalOverlay();
+    activeDimension = null;
+    if (dimensionRealm) dimensionRealm.hidden = true;
+    if (productsGrid) productsGrid.hidden = false;
+    filterProducts();
+  }
+
+  function setActiveFilterButton(category) {
+    selectedCategory = category;
+    filterButtons.forEach((filterButton) => {
+      const isSelected = (filterButton.dataset.category || "all") === category;
+      filterButton.classList.toggle("is-active", isSelected);
+      filterButton.setAttribute("aria-pressed", String(isSelected));
+    });
+  }
+
+  function enterDimension(category, options = {}) {
+    const config = DIMENSION_CONFIG[category];
+    if (!config) {
+      exitDimensionRealm();
       return;
     }
-    product.price = price;
-    if (persistAdminProducts()) showStatus('Price updated.', 'success');
+
+    setActiveFilterButton(category);
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (options.skipWarp || prefersReducedMotion || !dimensionPortal || !portalSuctionStage) {
+      renderDimensionRealm(category);
+      return;
+    }
+
+    closePortalOverlay();
+    dimensionPortal.dataset.dimension = category;
+    if (portalStatusText) portalStatusText.textContent = config.portalMessage;
+
+    const suctionCoordinates = [
+      { x: "-24vw", y: "-12vh", rot: "-22deg", delay: "40ms", dur: "1.18s" },
+      { x: "24vw", y: "10vh", rot: "20deg", delay: "120ms", dur: "1.18s" },
+      { x: "20vw", y: "-22vh", rot: "28deg", delay: "220ms", dur: "1.12s" },
+      { x: "-20vw", y: "22vh", rot: "-26deg", delay: "300ms", dur: "1.12s" }
+    ];
+
+    portalSuctionStage.replaceChildren();
+    suctionCoordinates.forEach((coord, idx) => {
+      const item = config.items[idx % config.items.length];
+      const glow = config.suctionGlows[idx % config.suctionGlows.length];
+      const wrapper = document.createElement("div");
+      wrapper.className = "sucked-component";
+      wrapper.style.setProperty("--start-x", coord.x);
+      wrapper.style.setProperty("--start-y", coord.y);
+      wrapper.style.setProperty("--start-rot", coord.rot);
+      wrapper.style.setProperty("--suck-delay", coord.delay);
+      wrapper.style.setProperty("--suck-dur", coord.dur);
+      wrapper.style.setProperty("--item-glow", glow);
+
+      const label = document.createElement("span");
+      label.className = "sucked-label";
+      label.textContent = item.name;
+      wrapper.append(createHardwareSvgNode(item.variant), label);
+      portalSuctionStage.appendChild(wrapper);
+    });
+
+    dimensionPortal.hidden = false;
+    dimensionPortal.setAttribute("aria-hidden", "false");
+    void dimensionPortal.offsetWidth;
+    dimensionPortal.classList.add("is-active");
+
+    const swapTimer = window.setTimeout(() => {
+      renderDimensionRealm(category);
+    }, 1220);
+
+    const endTimer = window.setTimeout(() => {
+      closePortalOverlay();
+      document.getElementById("components")?.scrollIntoView({ behavior: "smooth" });
+    }, 1460);
+
+    portalTimers.push(swapTimer, endTimer);
   }
-}
 
-function persistAdminProducts() {
-  try {
-    localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(storefrontState.products));
-    return true;
-  } catch (error) {
-    console.error('Could not save admin products:', error);
-    showStatus('Could not save changes in browser storage.', 'error');
-    return false;
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const category = button.dataset.category || "all";
+      if (category === "all") {
+        setActiveFilterButton("all");
+        exitDimensionRealm();
+      } else {
+        enterDimension(category);
+      }
+    });
+  });
+
+  document.querySelectorAll(".product-card[data-portal-category]").forEach((card) => {
+    const category = card.dataset.portalCategory;
+    if (!category) return;
+
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("button")) return;
+      enterDimension(category);
+    });
+
+    const artArea = card.querySelector(".product-art");
+    if (artArea) {
+      artArea.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          enterDimension(category);
+        }
+      });
+    }
+  });
+
+  if (dimensionReplayBtn) {
+    dimensionReplayBtn.addEventListener("click", () => {
+      if (activeDimension) enterDimension(activeDimension);
+    });
   }
-}
 
-function exportProducts() {
-  const data = JSON.stringify({ products: storefrontState.products }, null, 2);
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'products.json';
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function init() {
-  if (document.getElementById('admin-app')) {
-    renderAdminLogin();
-  } else {
-    initStorefront();
+  if (dimensionExitBtn) {
+    dimensionExitBtn.addEventListener("click", () => {
+      setActiveFilterButton("all");
+      exitDimensionRealm();
+    });
   }
-}
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init);
-} else {
-  init();
-}
+  if (searchInput) searchInput.addEventListener("input", filterProducts);
+  if (searchForm) {
+    searchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      filterProducts();
+      document.getElementById("components")?.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  if (sortSelect) {
+    sortSelect.addEventListener("change", () => {
+      const sortValue = sortSelect.value;
+      const grid = document.getElementById("products-grid");
+      if (!grid) return;
+
+      let sortedCards = productCards.slice();
+      if (sortValue === "price-low" || sortValue === "price-high") {
+        const direction = sortValue === "price-low" ? 1 : -1;
+        sortedCards = sortedCards.filter(hasVerifiedPrice).sort((first, second) => {
+          return (Number(first.dataset.price) - Number(second.dataset.price)) * direction;
+        });
+        sortedCards.push(...productCards.filter((card) => !hasVerifiedPrice(card)));
+      } else if (sortValue === "popularity") {
+        sortedCards = sortedCards.filter(hasVerifiedPopularity).sort((first, second) => {
+          return Number(second.dataset.popularity) - Number(first.dataset.popularity);
+        });
+        sortedCards.push(...productCards.filter((card) => !hasVerifiedPopularity(card)));
+      }
+
+      sortedCards.forEach((card) => grid.appendChild(card));
+    });
+  }
+
+  document.querySelectorAll("[data-category-link]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const categoryButton = filterButtons.find((button) => button.dataset.category === link.dataset.categoryLink);
+      if (!categoryButton) return;
+      categoryButton.click();
+    });
+  });
+
+  document.querySelectorAll('a[href="#new-arrivals"]').forEach((link) => {
+    link.addEventListener("click", () => {
+      const allCategoriesButton = filterButtons.find((button) => button.dataset.category === "all");
+      if (allCategoriesButton && selectedCategory !== "all") allCategoriesButton.click();
+    });
+  });
+
+  function getFocusableElements(container) {
+    return Array.from(container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((element) => !element.hidden);
+  }
+
+  function openCart() {
+    if (!cartPanel || !cartBackdrop) return;
+    previousFocus = document.activeElement;
+    cartPanel.hidden = false;
+    cartPanel.setAttribute("aria-hidden", "false");
+    cartBackdrop.hidden = false;
+    body.classList.add("drawer-open");
+    cartPanel.focus();
+  }
+
+  function closeCart() {
+    if (!cartPanel || !cartBackdrop || cartPanel.hidden) return;
+    cartPanel.hidden = true;
+    cartPanel.setAttribute("aria-hidden", "true");
+    cartBackdrop.hidden = true;
+    body.classList.remove("drawer-open");
+
+    if (previousFocus && typeof previousFocus.focus === "function") {
+      previousFocus.focus();
+    } else if (cartButton) {
+      cartButton.focus();
+    }
+  }
+
+  if (cartButton) cartButton.addEventListener("click", openCart);
+  if (cartClose) cartClose.addEventListener("click", closeCart);
+  if (cartBackdrop) cartBackdrop.addEventListener("click", closeCart);
+
+  function formatCurrency(amount, currency) {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+  }
+
+  function renderCart() {
+    if (!cartItemsList || !cartCount || !cartEmpty || !cartTotal || !cartSubtotal) return;
+
+    cartItemsList.replaceChildren();
+    let itemCount = 0;
+    let subtotal = 0;
+    let currency = null;
+
+    cart.forEach((item, id) => {
+      itemCount += item.quantity;
+      subtotal += item.price * item.quantity;
+      currency = item.currency;
+
+      const row = document.createElement("li");
+      row.className = "cart-item";
+      const info = document.createElement("div");
+      const title = document.createElement("h3");
+      const details = document.createElement("p");
+      title.textContent = item.name;
+      details.textContent = formatCurrency(item.price, item.currency);
+      info.append(title, details);
+
+      const quantityControls = document.createElement("div");
+      quantityControls.className = "quantity-controls";
+      quantityControls.setAttribute("aria-label", `Quantity for ${item.name}`);
+
+      const decrease = document.createElement("button");
+      decrease.type = "button";
+      decrease.dataset.cartAction = "decrease";
+      decrease.dataset.productId = id;
+      decrease.setAttribute("aria-label", `Decrease quantity of ${item.name}`);
+      decrease.textContent = "−";
+
+      const quantity = document.createElement("span");
+      quantity.textContent = String(item.quantity);
+      quantity.setAttribute("aria-live", "polite");
+
+      const increase = document.createElement("button");
+      increase.type = "button";
+      increase.dataset.cartAction = "increase";
+      increase.dataset.productId = id;
+      increase.setAttribute("aria-label", `Increase quantity of ${item.name}`);
+      increase.textContent = "+";
+      quantityControls.append(decrease, quantity, increase);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-item";
+      remove.dataset.cartAction = "remove";
+      remove.dataset.productId = id;
+      remove.setAttribute("aria-label", `Remove ${item.name} from cart`);
+      remove.textContent = "Remove";
+      row.append(info, quantityControls, remove);
+      cartItemsList.appendChild(row);
+    });
+
+    cartCount.textContent = String(itemCount);
+    if (cartButton) {
+      const itemLabel = itemCount === 1 ? "item" : "items";
+      cartButton.setAttribute("aria-label", `Open shopping cart, ${itemCount} ${itemLabel}`);
+    }
+    cartEmpty.hidden = itemCount > 0;
+    cartTotal.hidden = itemCount === 0;
+    if (itemCount > 0 && currency) cartSubtotal.textContent = formatCurrency(subtotal, currency);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-cart-action]");
+    if (!button) return;
+
+    const item = cart.get(button.dataset.productId);
+    if (!item) return;
+
+    if (button.dataset.cartAction === "increase") {
+      item.quantity += 1;
+    } else if (button.dataset.cartAction === "decrease") {
+      item.quantity -= 1;
+      if (item.quantity <= 0) cart.delete(button.dataset.productId);
+    } else if (button.dataset.cartAction === "remove") {
+      cart.delete(button.dataset.productId);
+    }
+    renderCart();
+  });
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".btn-card:not([disabled])");
+    if (!button) return;
+
+    const card = button.closest(".product-card");
+    if (!card) return;
+    const id = card.dataset.productId;
+    const price = Number(card.dataset.price);
+    const currency = card.dataset.currency;
+    const name = card.querySelector("h3")?.textContent.trim();
+
+    if (!id || !name || !Number.isFinite(price) || price <= 0 || !currency) {
+      console.error("A catalog item needs a verified product ID, price, and currency before it can be added to the cart.");
+      return;
+    }
+
+    try {
+      formatCurrency(price, currency);
+    } catch (error) {
+      console.error("A catalog item has an invalid currency code and cannot be added to the cart.", error);
+      return;
+    }
+
+    const hasDifferentCurrency = Array.from(cart.values()).some((item) => item.currency !== currency);
+    if (hasDifferentCurrency) {
+      if (cartNote) cartNote.textContent = "Items with different currencies cannot be combined in one cart.";
+      return;
+    }
+    if (cartNote) cartNote.textContent = "Checkout is not available yet.";
+
+    const existing = cart.get(id);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cart.set(id, { name, price, currency, quantity: 1 });
+    }
+    renderCart();
+    openCart();
+  });
+
+  function handleEscape(event) {
+    if (event.key !== "Escape") return;
+    if (dimensionPortal && !dimensionPortal.hidden) {
+      const targetCategory = dimensionPortal.dataset.dimension;
+      closePortalOverlay();
+      if (targetCategory && DIMENSION_CONFIG[targetCategory]) {
+        renderDimensionRealm(targetCategory);
+      }
+    } else if (cartPanel && !cartPanel.hidden) {
+      closeCart();
+    } else if (mobileNav && !mobileNav.hidden) {
+      setMobileMenuOpen(false);
+    }
+  }
+
+  document.addEventListener("keydown", (event) => {
+    handleEscape(event);
+
+    if (!cartPanel || cartPanel.hidden || event.key !== "Tab") return;
+    const focusable = getFocusableElements(cartPanel);
+    if (focusable.length === 0) {
+      event.preventDefault();
+      cartPanel.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === cartPanel)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  if (newsletterForm && newsletterEmail && newsletterStatus) {
+    newsletterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      newsletterStatus.classList.remove("is-error");
+      newsletterEmail.removeAttribute("aria-invalid");
+
+      if (!newsletterEmail.value.trim() || !newsletterEmail.validity.valid) {
+        newsletterStatus.textContent = "Enter a valid email address.";
+        newsletterStatus.classList.add("is-error");
+        newsletterEmail.setAttribute("aria-invalid", "true");
+        newsletterEmail.focus();
+        return;
+      }
+
+      newsletterStatus.textContent = "Thanks! Newsletter sign-up is a demo and is not connected yet.";
+      newsletterForm.reset();
+    });
+  }
+
+  function openQuickViewWithVisual(title, category, variant, detailText) {
+    if (!quickViewDialog || !quickViewContent) return;
+    quickViewContent.replaceChildren();
+
+    if (variant) {
+      const visualBox = document.createElement("div");
+      visualBox.className = "quick-view-visual";
+      visualBox.appendChild(createHardwareSvgNode(variant));
+      quickViewContent.appendChild(visualBox);
+    }
+
+    const categoryLabel = document.createElement("p");
+    categoryLabel.className = "eyebrow";
+    categoryLabel.textContent = category;
+    const heading = document.createElement("h2");
+    heading.id = "quick-view-heading";
+    heading.textContent = title;
+    const message = document.createElement("p");
+    message.textContent = detailText
+      ? `${detailText} Verified product pricing and availability are coming soon.`
+      : "Verified product information is not available yet. Details coming soon.";
+    quickViewContent.append(categoryLabel, heading, message);
+
+    if (typeof quickViewDialog.showModal === "function") {
+      quickViewDialog.showModal();
+    }
+  }
+
+  if (quickViewDialog && quickViewContent) {
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".quick-view-btn");
+      if (!button) return;
+
+      const card = button.closest(".product-card");
+      if (!card) return;
+      const title = card.querySelector("h3")?.textContent.trim() || "Product details";
+      const category = card.querySelector(".product-category")?.textContent.trim() || "Catalog";
+      const visualKey = card.querySelector(".art-visual-slot")?.dataset.visual;
+      const variant = visualKey ? CATEGORY_DEFAULT_VARIANT[visualKey] : null;
+      openQuickViewWithVisual(title, category, variant);
+    });
+  }
+
+  const quickViewClose = document.getElementById("quick-view-close");
+  if (quickViewClose && quickViewDialog) {
+    quickViewClose.addEventListener("click", () => quickViewDialog.close());
+  }
+
+  const year = document.getElementById("current-year");
+  if (year) year.textContent = String(new Date().getFullYear());
+
+  renderCart();
+  filterProducts();
+  loadProductData();
+})();
