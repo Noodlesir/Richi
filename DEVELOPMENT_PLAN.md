@@ -1,103 +1,171 @@
-# Richi Store: Current Status and Next Steps
+# Richi Storefront - Admin Dashboard Development Plan
 
-## Current project status
+## Overview
 
-The storefront consists of `richi.html` (259 lines), `richi.css` (2,490 lines),
-`richi.js` (1,114 lines, loaded with `defer`), and `products.json` (7 catalog
-records). The unused `three.js` file has been removed.
+This document outlines the development plan for implementing a **hidden, owner-only Admin Dashboard** for the Richi storefront. The dashboard enables store owners to add products, set/update prices, and remove products directly from the web UI without editing code.
 
-### Implemented functionality
+---
 
-- **Catalog hydration (`products.json` + `richi.js`)**: `loadProductData()`
-  fetches `products.json` (`{ cache: "no-store" }`) and hydrates the seven
-  `.product-card` elements in `richi.html` by index (`RICHI-CPU-001`,
-  `RICHI-GPU-001`, `RICHI-MOB-001`, `RICHI-RAM-001`, `RICHI-SSD-001`,
-  `RICHI-GEAR-001`, `RICHI-BUILD-001`). Valid records populate card titles,
-  descriptions, formatted USD prices, and dataset attributes (`productId`,
-  `price`, `currency`, `popularity`), enabling `.btn-card` ("Add to cart") and
-  the `#sort-select` options (`price-low`, `price-high`, `popularity`). When
-  `fetch` fails (such as opening `richi.html` directly over `file://`), the
-  page safely keeps its placeholder copy and disabled purchase/sort controls.
-- **Dimensional portal & custom hardware SVG visuals**: `richi.js` generates 18
-  inline SVG hardware templates via `DOMParser` (`svgMarkupForVariant()` and
-  `DIMENSION_CONFIG`) for the catalog card thumbnails and for six interactive
-  component dimensions (`processors`, `graphics-cards`, `motherboards`,
-  `memory`, `storage`, `gear`). Clicking a category filter or card triggers the
-  3D portal vortex & suction animation (`#dimension-portal`) before landing in
-  `#dimension-realm`, with floating background hardware silhouettes, `Replay
-  portal warp`, `All categories` exit, `Escape` skip/close, and
-  `prefers-reduced-motion` bypass.
-- **Storefront UI & accessibility**: Search filtering (across both
-  `#products-grid` and active `#dimension-realm` cards), category filters,
-  price/popularity sorting, Quick View `<dialog>` (`#quick-view-dialog`),
-  accessible cart drawer (`#cart-panel`) with quantity/remove/currency checks,
-  persistent dark/light theme toggle (`richi-theme` in `localStorage`),
-  dismissible announcement bar, mobile navigation drawer, and client-side
-  newsletter validation are implemented.
+## 1. Architecture
 
-### Known gaps in the current codebase
+### 1.1 Zero Public Exposure
+- **No visible admin links/buttons** in public storefront (header, navigation, hero, footer)
+- **Separate entry point**: `/admin` route for dashboard access
+- **Server-side authentication gatekeeping** - only serve admin UI to authenticated users
 
-1. **Hydrated price and button styles in `richi.css`**: `applyProductData()`
-   changes `.price-pending` to `.product-price`, but `richi.css` only defines
-   `.price-pending` (`grid-column: 1 / -1` and muted typography) and sets
-   `cursor: not-allowed` and muted colors on `.btn-card` unconditionally
-   without an enabled `.btn-card:not(:disabled)` state.
-2. **Main-card Quick View details**: Clicking `.quick-view-btn` on a main
-   catalog card calls `openQuickViewWithVisual(title, category, variant)`
-   without passing the hydrated `.product-detail` or price, so the modal still
-   displays the fallback `"Verified product information is not available yet.
-   Details coming soon."` text even when `products.json` has loaded.
-3. **Static 7-card coupling & showcase-only dimension cards**:
-   `applyProductData()` maps `products.json` entries to existing `.product-card`
-   nodes by array index, limiting the main grid to seven cards unless cards are
-   rendered dynamically. Items inside `#dimension-realm` (`DIMENSION_CONFIG`) are
-   visual showcases without `products.json` SKUs, prices, or cart buttons.
-4. **Demo/placeholder store services**: Checkout, delivery, payment methods,
-   returns, technical support, and newsletter subscription remain unconfigured
-   placeholders/demos.
-5. **Browser QA pending**: Live HTTP-served browser execution and visual
-   inspection have not yet been run because Node.js and browser automation tools
-   were unavailable in the test environment (see `reports/QA_REPORT.md`).
+### 1.2 Backend API Layer (Node.js/Express)
+```
+├── GET    /api/products          # List all products (public)
+├── POST   /api/auth/login        # Owner login
+├── GET    /api/auth/session      # Check session status
+├── POST   /api/auth/logout       # Logout owner
+├── POST   /api/products          # Add new product (auth required)
+├── PATCH  /api/products/:id      # Update product (auth required)
+└── DELETE  /api/products/:id     # Delete product (auth required)
+```
 
-## Remaining steps before launch
+### 1.3 Authentication & Security
+- **HttpOnly, SameSite=Strict session cookies** (client-side only credentials impossible to access via DevTools)
+- **Rate-limited login attempts** (prevent brute force attacks)
+- **Environment-configured owner secret** (`OWNER_PASSWORD` env var)
+- **Server-side password hashing** (bcrypt in production)
 
-1. **Polish hydrated card UI and Quick View parity.** Add `.product-price`
-   and `.btn-card:not(:disabled)` styles in `richi.css`, and forward hydrated
-   description/price into `openQuickViewWithVisual()`.
-2. **Scale catalog rendering.** Replace index-based hydration of seven static
-   cards with dynamic card rendering if more SKUs are added to `products.json`,
-   and decide whether `#dimension-realm` components should link to purchasable
-   items.
-3. **Connect commerce and store information.** Integrate real checkout and
-   confirm inventory, delivery, returns, payment, and support details before
-   publishing them.
-4. **Connect newsletter sign-up.** Wire `#newsletter-form` to a real
-   mailing-list endpoint instead of the local demo response.
-5. **Run full HTTP + browser verification.** Serve the site over HTTP(S), verify
-   `products.json` loading, sorting, cart drawer flows, dimensional portal
-   animations, responsive overflow (desktop, tablet, mobile), dark/light themes,
-   keyboard focus, and zero browser-console errors.
+### 1.4 Data Persistence
+- **Static seed**: `products.json` serves as initial data source
+- **API layer**: Writes back to `products.json` or database
+- **Export functionality**: Backup/restore via JSON export
 
-## Reusable prompt: improve the CSS to match this project
+## 2. Storefront Refactor
 
-> Review `richi.html`, `richi.css`, `richi.js`, and `products.json` before
-> making changes. Improve `richi.css` to match the current Richi storefront
-> markup and hydrated product states. Fix misaligned text, uneven spacing,
-> missing hydrated `.product-price` and enabled `.btn-card:not(:disabled)`
-> styling, inconsistent card sizes, awkward wrapping, overflow, and responsive
-> layout issues on phone, tablet, and desktop sizes.
->
-> Style the real elements, including `.container`, `.announcement-bar`,
-> `.site-header`, `.header-container`, `.main-nav`, `.header-actions`,
-> `.mobile-nav-container`, `.category-filters`, `.hero-section`, `.hero-content`,
-> `.products-grid`, `.product-card`, `.product-price`, `.btn-card`,
-> `.dimension-portal-overlay`, `.dimension-realm`, `.dimension-gallery`,
-> `.dimension-card`, `.promo-banner`, `.benefits-grid`, `.newsletter-section`,
-> `.site-footer`, `.cart-panel`, and `.quick-view-dialog`. Confirm selectors
-> exist before introducing new ones.
->
-> Keep Richi's dark navy/charcoal, cyan/blue, and white visual direction, plus
-> category portal accents. Use consistent spacing, readable type, aligned
-> responsive grids, subtle shadows, visible `:focus-visible` indicators,
-> sufficient contrast, and `prefers-reduced-motion` support. Keep the existing
-> `body.light` theme convention and avoid external frameworks.
+### 2.1 Dynamic Catalog Rendering
+**Before (index-based hydration):**
+```javascript
+const cards = document.querySelectorAll('.product-card');
+products.forEach((product, index) => {
+  cards[index].querySelector('h3').textContent = product.name;
+});
+```
+
+**After (dynamic rendering):**
+```javascript
+function renderProductCards() {
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '';
+  
+  storefrontState.products.forEach(product => {
+    const card = createProductCardElement(product);
+    grid.appendChild(card);
+  });
+}
+```
+
+### 2.2 Preserved Features
+- ✅ Category filtering (`.category-filter`)
+- ✅ Search filtering (`#search-input`)
+- ✅ Sort options (`#sort-select`: featured, price-low, price-high, popularity)
+- ✅ Cart management (`#cart-panel` add/quantity/remove/currency checks)
+- ✅ Dimensional portal launches (`.product-card[data-portal-category]`)
+- ✅ Quick View modal with visual (`openQuickViewWithVisual()`)
+
+### 2.3 CSS Fixes Applied
+```css
+/* Product price spanning full width */
+.product-price {
+  grid-column: 1 / -1;
+  /* Additional styling... */
+}
+
+/* Active "Add to cart" button styling */
+.btn-card:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  color: white;
+}
+
+/* Disabled/muted inactive buttons */
+.btn-card:disabled {
+  cursor: not-allowed;
+
+## 3. Admin Dashboard Features
+
+### 3.1 Visual Consistency
+- Uses Richi's design tokens (`--page`, `--surface`, `--accent`, etc.)
+- Dark mode default with `body.light` theme support
+- `:focus-visible` outlines for accessibility
+- `prefers-reduced-motion` media query support
+
+### 3.2 Owner Sign-In Gate
+```html
+<div class="admin-login-container">
+  <div class="admin-login-box">
+    <h2 class="admin-login-title">Richi Admin Portal</h2>
+    <form class="admin-login-form">
+      <label class="admin-label">Owner Password</label>
+      <input type="password" class="admin-input" id="admin-password">
+      <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+  </div>
+</div>
+```
+
+### 3.3 Add Product Form
+- **Category selector**: `processors`, `graphics-cards`, `motherboards`, `memory`, `storage`, `gear`, `build`
+- **Visual variant picker**: Live SVG preview (`amd-ryzen`, `intel-core`, `gpu-trifan`, `mobo-atx`, `ram-rgb`, `ssd-heatsink`, `gear-keyboard`)
+- **Product name** (required)
+- **Short description** (optional)
+- **Custom price input** (validated: > 0)
+- **Currency selector**: Default `USD`, options: USD, EUR, GBP
+- **Popularity score**: Optional (0-100)
+- **Auto-generated productId**: e.g., `RICHI-CPU-002` with uniqueness validation
+
+### 3.4 Product Management List
+- **Search/filter by category**
+- **SVG thumbnail** preview for each product
+- **Display fields**: ID, name, category, current price
+- **Quick inline price editor**: Change price → Save in one step
+- **Full edit mode**: Edit name, description, category, variant, popularity
+- **Remove product**: Confirmation prompt before delete
+- **Live feedback banner**: Success/error messages with `aria-live="polite"`
+- **Export products.json**: Backup utility button
+  opacity: 0.6;
+  background-color: transparent !important;
+  color: var(--text-secondary) !important;
+}
+```
+
+## 6. File Structure
+```
+RICCHII/
+├── richi.html          # Public storefront entry point
+├── richi.css           # Storefront + Admin styles
+├── richi.js            # Frontend JS (storefront + admin)
+├── products.json       # Product data store
+├── admin.html          # Admin dashboard entry point (private)
+└── DEVELOPMENT_PLAN.md # This file
+```
+
+---
+
+## 7. Next Steps
+
+1. ✅ Create all frontend files (`richi.html`, `richi.css`, `richi.js`, `admin.html`)
+2. ✅ Create initial `products.json` with sample products
+3. ⏳ Implement Node.js server backend (server.js)
+4. ⏳ Set up environment configuration (.env)
+5. ⏳ Run verification tests
+6. ⏳ Document API usage in API.md
+
+---
+
+## 8. Security Best Practices
+
+- Never commit `.env` files with passwords
+- Use bcrypt for password hashing in production
+- Implement CSRF protection for cookie-based auth
+- Add rate limiting middleware (express-rate-limit)
+- Validate all input data server-side
+
+---
+
+**Version**: 1.0  
+**Last Updated**: December 2026  
+**Status**: Development Phase
