@@ -48,10 +48,6 @@ JSON catalog data (`products.json`). Uses zero external runtime dependencies.
   quantity/removal and currency validation, and client-side newsletter email
   validation.
 
-<<<<<<< HEAD
-## Before launch
-
-=======
 ## Local admin dashboard
 
 Run a local HTTP server from this folder (for example, `py -m http.server 8000`)
@@ -69,15 +65,30 @@ browser code, and changes do not sync across browsers or write files on the
 server. Do not expose it as a production admin tool. Real shared management
 requires server-side authentication and catalog persistence.
 
-## Before launch
+## Automated testing
 
->>>>>>> 2b4db42b411e8ea50abc2229b5a08a8cf276623c
+Install dependencies with `npm install`, then run `npm test`. Playwright
+starts the local test server, maps `/` to `richi.html`, and runs the Chromium
+storefront suite. Install the browser once with
+`npx playwright install chromium` if needed.
+
+The `Builds` filter is a regular catalog filter and shows only the build card;
+the other component categories open their dimensional showcase.
+
+## Before launch
 - Serve the site over HTTP(S) during verification so `fetch("products.json")`
   succeeds.
-- Finish styling hydrated `.product-price` and enabled `.btn-card:not(:disabled)`
-  states in `richi.css`, and pass hydrated details into main-card Quick View.
 - Connect real checkout, inventory, delivery, returns, payment, support, and
   newsletter backend services before launch.
 - Complete live browser QA across desktop and mobile viewports. See
   `DEVELOPMENT_PLAN.md`, `reports/CODE_REVIEW.md`, and `reports/QA_REPORT.md`
   for details.
+
+## Completion documentation
+
+- [Complete project guide](docs/COMPLETION_GUIDE.md)
+- [Installation guide](docs/INSTALLATION.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
+- [Testing guide](docs/TESTING.md)
+- [Security guide](docs/SECURITY.md)
+- [Architecture overview](docs/ARCHITECTURE.md)

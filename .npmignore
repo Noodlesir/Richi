@@ -1,0 +1,17 @@
+admin.html
+admin.css
+admin.js
+Richi/
+reports/
+docs/
+playwright-report/
+test-results/
+coverage/
+.git/
+.gitignore
+CHANGELOG.md
+DEVELOPMENT_PLAN.md
+LICENSE
+README.md
+.vercelignore
+vercel.json

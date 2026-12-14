@@ -41,6 +41,8 @@
   const quickViewDialog = document.getElementById("quick-view-dialog");
   const quickViewContent = document.getElementById("quick-view-content");
   const cart = new Map();
+  const CART_STORAGE_KEY = "richi-cart";
+  let pendingCartQuantities = null;
   let selectedCategory = "all";
   let activeDimension = null;
   let portalTimers = [];
@@ -387,9 +389,13 @@
   });
 
   function applyProductData(products) {
-    productCards.forEach((card, index) => {
-      const product = products[index];
-      if (!product) return;
+    productCards.forEach((card) => {
+      const category = card.dataset.category || card.dataset.portalCategory;
+      const product = products.find((item) => item.category === category);
+      if (!product) {
+        console.warn(`Richi could not find catalog data for category "${category || "unknown"}".`);
+        return;
+      }
 
       card.dataset.productId = product.productId;
       card.dataset.price = String(product.price);
@@ -415,15 +421,20 @@
 
   async function loadProductData() {
     try {
-      const response = await fetch("products.json", { cache: "no-store" });
+      const response = await fetch("products.json", { cache: "no-cache" });
       if (!response.ok) throw new Error(`Catalog request failed with status ${response.status}.`);
       const products = await response.json();
       if (!Array.isArray(products)) throw new Error("Catalog data must be an array.");
       applyProductData(products);
+      revalidateCart(products);
+      renderCart();
       updateCatalogControls();
       filterProducts();
     } catch (error) {
       console.error("Richi could not load the product catalog.", error);
+      if (resultsStatus) {
+        resultsStatus.textContent = "Product data could not be loaded. Please refresh.";
+      }
     }
   }
 
@@ -460,7 +471,8 @@
   function readTheme() {
     try {
       const savedTheme = window.localStorage.getItem("richi-theme");
-      return savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
+      return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     } catch (error) {
       console.warn("Richi could not read the saved theme preference.", error);
       return "dark";
@@ -526,12 +538,7 @@
   }
 
   function categoryForCard(card) {
-    const category = card.querySelector(".product-category");
-    if (!category) return "all";
-
-    const value = category.textContent.trim().toLowerCase();
-    if (value === "pc components") return "all";
-    return value.replace(/\s+/g, "-");
+    return card.dataset.category || card.dataset.portalCategory || "all";
   }
 
   function filterProducts() {
@@ -541,7 +548,12 @@
     if (activeDimension && dimensionRealm && dimensionGallery) {
       const dimCards = Array.from(dimensionGallery.querySelectorAll(".dimension-card"));
       dimCards.forEach((card) => {
-        const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+        const searchableText = [
+          card.querySelector("h4")?.textContent,
+          card.querySelector(".dimension-card-meta")?.textContent,
+          card.querySelector(".dimension-brand-pill")?.textContent
+        ].filter(Boolean).join(" ").toLocaleLowerCase();
+        const matchesSearch = !query || searchableText.includes(query);
         card.hidden = !matchesSearch;
         if (matchesSearch) visibleCount += 1;
       });
@@ -557,7 +569,12 @@
 
     productCards.forEach((card) => {
       const matchesCategory = selectedCategory === "all" || categoryForCard(card) === selectedCategory;
-      const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+      const searchableText = [
+        card.querySelector("h3")?.textContent,
+        card.querySelector(".product-detail")?.textContent,
+        card.querySelector(".product-category")?.textContent
+      ].filter(Boolean).join(" ").toLocaleLowerCase();
+      const matchesSearch = !query || searchableText.includes(query);
       const isVisible = matchesCategory && matchesSearch;
 
       card.hidden = !isVisible;
@@ -660,6 +677,7 @@
 
     if (productsGrid) productsGrid.hidden = true;
     dimensionRealm.hidden = false;
+    if (sortSelect) sortSelect.disabled = true;
     dimensionRealm.classList.remove("is-arriving");
     void dimensionRealm.offsetWidth;
     dimensionRealm.classList.add("is-arriving");
@@ -671,6 +689,7 @@
     activeDimension = null;
     if (dimensionRealm) dimensionRealm.hidden = true;
     if (productsGrid) productsGrid.hidden = false;
+    if (sortSelect) sortSelect.disabled = false;
     filterProducts();
   }
 
@@ -686,6 +705,9 @@
   function enterDimension(category, options = {}) {
     const config = DIMENSION_CONFIG[category];
     if (!config) {
+      // Builds is a catalog category without a component dimension. It still
+      // needs to behave like a normal filter instead of cancelling the click.
+      setActiveFilterButton(category);
       exitDimensionRealm();
       return;
     }
@@ -877,6 +899,47 @@
     return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
   }
 
+  function persistCart() {
+    try {
+      const savedItems = Array.from(cart.entries()).map(([id, item]) => ({
+        id,
+        quantity: item.quantity
+      }));
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(savedItems));
+    } catch (error) {
+      console.warn("Richi could not save the cart.", error);
+    }
+  }
+
+  function restoreCartQuantities() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CART_STORAGE_KEY) || "[]");
+      if (!Array.isArray(saved)) return;
+      pendingCartQuantities = new Map(saved
+        .filter((item) => item && typeof item.id === "string" && Number.isInteger(item.quantity) && item.quantity > 0)
+        .map((item) => [item.id, item.quantity]));
+    } catch (error) {
+      console.warn("Richi could not restore the cart.", error);
+    }
+  }
+
+  function revalidateCart(products) {
+    if (!pendingCartQuantities) pendingCartQuantities = new Map();
+    cart.clear();
+    pendingCartQuantities.forEach((quantity, id) => {
+      const product = products.find((item) => item.productId === id);
+      if (!product) return;
+      cart.set(id, {
+        name: product.name,
+        price: product.price,
+        currency: product.currency,
+        quantity
+      });
+    });
+    pendingCartQuantities = null;
+    persistCart();
+  }
+
   function renderCart() {
     if (!cartItemsList || !cartCount || !cartEmpty || !cartTotal || !cartSubtotal) return;
 
@@ -958,6 +1021,7 @@
     } else if (button.dataset.cartAction === "remove") {
       cart.delete(button.dataset.productId);
     }
+    persistCart();
     renderCart();
   });
 
@@ -997,6 +1061,7 @@
     } else {
       cart.set(id, { name, price, currency, quantity: 1 });
     }
+    persistCart();
     renderCart();
     openCart();
   });
@@ -1057,7 +1122,7 @@
     });
   }
 
-  function openQuickViewWithVisual(title, category, variant, detailText) {
+  function openQuickViewWithVisual(title, category, variant, detailText, priceText) {
     if (!quickViewDialog || !quickViewContent) return;
     quickViewContent.replaceChildren();
 
@@ -1075,10 +1140,18 @@
     heading.id = "quick-view-heading";
     heading.textContent = title;
     const message = document.createElement("p");
-    message.textContent = detailText
-      ? `${detailText} Verified product pricing and availability are coming soon.`
-      : "Verified product information is not available yet. Details coming soon.";
-    quickViewContent.append(categoryLabel, heading, message);
+    if (priceText) {
+      const price = document.createElement("p");
+      price.className = "quick-view-price";
+      price.textContent = priceText;
+      message.textContent = detailText || "Verified product information is not available yet.";
+      quickViewContent.append(categoryLabel, heading, message, price);
+    } else {
+      message.textContent = detailText
+        ? `${detailText} Verified product pricing and availability are coming soon.`
+        : "Verified product information is not available yet. Details coming soon.";
+      quickViewContent.append(categoryLabel, heading, message);
+    }
 
     if (typeof quickViewDialog.showModal === "function") {
       quickViewDialog.showModal();
@@ -1094,9 +1167,11 @@
       if (!card) return;
       const title = card.querySelector("h3")?.textContent.trim() || "Product details";
       const category = card.querySelector(".product-category")?.textContent.trim() || "Catalog";
+      const detail = card.querySelector(".product-detail")?.textContent.trim();
+      const price = card.querySelector(".product-price")?.textContent.trim();
       const visualKey = card.querySelector(".art-visual-slot")?.dataset.visual;
       const variant = visualKey ? CATEGORY_DEFAULT_VARIANT[visualKey] : null;
-      openQuickViewWithVisual(title, category, variant);
+      openQuickViewWithVisual(title, category, variant, detail, price);
     });
   }
 
@@ -1108,6 +1183,7 @@
   const year = document.getElementById("current-year");
   if (year) year.textContent = String(new Date().getFullYear());
 
+  restoreCartQuantities();
   renderCart();
   filterProducts();
   loadProductData();

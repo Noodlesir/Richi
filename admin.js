@@ -58,7 +58,7 @@
   }
 
   async function loadCatalog() {
-    const response = await fetch("products.json", { cache: "no-store" });
+    const response = await fetch("products.json", { cache: "no-cache" });
     if (!response.ok) throw new Error(`Could not load products.json (HTTP ${response.status}).`);
     const loaded = validateProducts(await response.json());
     catalogProducts = loaded.map((product) => ({ ...product }));

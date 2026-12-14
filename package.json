@@ -1,0 +1,22 @@
+{
+  "name": "richi-storefront",
+  "version": "1.0.0",
+  "description": "Richi PC components and accessories storefront - A responsive HTML/CSS/JavaScript catalog with dimensional component portals, cart persistence, and theme support.",
+  "main": "richi.html",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node tests/run-tests.cjs"
+  },
+  "keywords": [
+    "pc-components",
+    "storefront",
+    "shopping-cart",
+    "static-site"
+  ],
+  "author": "Richi Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "serve": "^14.0.0"
+  }
+}

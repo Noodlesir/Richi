@@ -924,6 +924,14 @@ body.light .product-art .art-badge {
   font-weight: 650;
 }
 
+.product-price {
+  grid-column: 1 / -1;
+  color: var(--accent);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
 .btn-card {
   min-height: 35px;
   padding: 0 10px;
@@ -934,6 +942,17 @@ body.light .product-art .art-badge {
   cursor: not-allowed;
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.btn-card:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.btn-card:not(:disabled):hover {
+  background: #64e6df;
 }
 
 .quick-view-btn {
@@ -2016,6 +2035,12 @@ body.light .promo-banner {
   margin: 12px 0;
   font-size: 1.65rem;
   line-height: 1.2;
+}
+
+.quick-view-price {
+  color: var(--accent) !important;
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .quick-view-panel p:last-child {
